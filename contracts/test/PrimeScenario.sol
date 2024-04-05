@@ -1,8 +1,8 @@
 pragma solidity 0.8.13;
 
-import { Prime } from "@venusprotocol/venus-protocol/contracts/Tokens/Prime/Prime.sol";
-import { IPrimeLiquidityProvider } from "@venusprotocol/venus-protocol/contracts/Tokens/Prime/Interfaces/IPrimeLiquidityProvider.sol";
-import { Scores } from "@venusprotocol/venus-protocol/contracts/Tokens/Prime/libs/Scores.sol";
+import { Prime } from "../access-controll/Prime.sol";
+import { IPrimeLiquidityProvider } from "../access-controll/IPrimeLiquidityProvider.sol";
+import { Scores } from "../access-controll/Scores.sol";
 
 contract PrimeScenario is Prime {
     constructor(

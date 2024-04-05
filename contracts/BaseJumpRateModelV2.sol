@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma solidity 0.8.13;
 
-import { IAccessControlManagerV8 } from "@venusprotocol/governance-contracts/contracts/Governance/IAccessControlManagerV8.sol";
-
-import { InterestRateModel } from "./InterestRateModel.sol";
-import { EXP_SCALE, MANTISSA_ONE } from "./lib/constants.sol";
+import {InterestRateModel} from "./InterestRateModel.sol";
+import {EXP_SCALE, MANTISSA_ONE} from "./lib/constants.sol";
+import {IAccessControlManagerV8} from "./access-controll/IAccessControlManagerV8.sol";
 
 /**
  * @title Logic for Compound's JumpRateModel Contract V2.
@@ -52,7 +51,11 @@ abstract contract BaseJumpRateModelV2 is InterestRateModel {
     /**
      * @notice Thrown when the action is prohibited by AccessControlManager
      */
-    error Unauthorized(address sender, address calledContract, string methodSignature);
+    error Unauthorized(
+        address sender,
+        address calledContract,
+        string methodSignature
+    );
 
     /**
      * @notice Construct an interest rate model
@@ -71,12 +74,20 @@ abstract contract BaseJumpRateModelV2 is InterestRateModel {
         uint256 kink_,
         IAccessControlManagerV8 accessControlManager_
     ) {
-        require(address(accessControlManager_) != address(0), "invalid ACM address");
+        require(
+            address(accessControlManager_) != address(0),
+            "invalid ACM address"
+        );
         require(blocksPerYear_ != 0, "Invalid blocks per year");
         accessControlManager = accessControlManager_;
         blocksPerYear = blocksPerYear_;
 
-        _updateJumpRateModel(baseRatePerYear, multiplierPerYear, jumpMultiplierPerYear, kink_);
+        _updateJumpRateModel(
+            baseRatePerYear,
+            multiplierPerYear,
+            jumpMultiplierPerYear,
+            kink_
+        );
     }
 
     /**
@@ -94,14 +105,23 @@ abstract contract BaseJumpRateModelV2 is InterestRateModel {
         uint256 jumpMultiplierPerYear,
         uint256 kink_
     ) external virtual {
-        string memory signature = "updateJumpRateModel(uint256,uint256,uint256,uint256)";
-        bool isAllowedToCall = accessControlManager.isAllowedToCall(msg.sender, signature);
+        string
+            memory signature = "updateJumpRateModel(uint256,uint256,uint256,uint256)";
+        bool isAllowedToCall = accessControlManager.isAllowedToCall(
+            msg.sender,
+            signature
+        );
 
         if (!isAllowedToCall) {
             revert Unauthorized(msg.sender, address(this), signature);
         }
 
-        _updateJumpRateModel(baseRatePerYear, multiplierPerYear, jumpMultiplierPerYear, kink_);
+        _updateJumpRateModel(
+            baseRatePerYear,
+            multiplierPerYear,
+            jumpMultiplierPerYear,
+            kink_
+        );
     }
 
     /**
@@ -147,7 +167,8 @@ abstract contract BaseJumpRateModelV2 is InterestRateModel {
             return 0;
         }
 
-        uint256 rate = ((borrows + badDebt) * EXP_SCALE) / (cash + borrows + badDebt - reserves);
+        uint256 rate = ((borrows + badDebt) * EXP_SCALE) /
+            (cash + borrows + badDebt - reserves);
 
         if (rate > EXP_SCALE) {
             rate = EXP_SCALE;
@@ -174,7 +195,12 @@ abstract contract BaseJumpRateModelV2 is InterestRateModel {
         jumpMultiplierPerBlock = jumpMultiplierPerYear / blocksPerYear;
         kink = kink_;
 
-        emit NewInterestParams(baseRatePerBlock, multiplierPerBlock, jumpMultiplierPerBlock, kink);
+        emit NewInterestParams(
+            baseRatePerBlock,
+            multiplierPerBlock,
+            jumpMultiplierPerBlock,
+            kink
+        );
     }
 
     /**
@@ -197,7 +223,8 @@ abstract contract BaseJumpRateModelV2 is InterestRateModel {
         if (util <= kink_) {
             return ((util * multiplierPerBlock) / EXP_SCALE) + baseRatePerBlock;
         }
-        uint256 normalRate = ((kink_ * multiplierPerBlock) / EXP_SCALE) + baseRatePerBlock;
+        uint256 normalRate = ((kink_ * multiplierPerBlock) / EXP_SCALE) +
+            baseRatePerBlock;
         uint256 excessUtil;
         unchecked {
             excessUtil = util - kink_;
