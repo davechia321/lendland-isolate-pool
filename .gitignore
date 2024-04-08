@@ -6,7 +6,7 @@ build
 #Hardhat files
 cache
 artifacts
-typechain-types
+typechain
 
 .vscode
 package-lock.json

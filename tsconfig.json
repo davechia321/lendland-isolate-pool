@@ -2,10 +2,24 @@
   "compilerOptions": {
     "target": "es2020",
     "module": "commonjs",
+    "rootDir": "./",
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "strict": true,
     "skipLibCheck": true,
-    "resolveJsonModule": true
-  }
+    "resolveJsonModule": true,
+    "typeRoots": [
+      "./@types/*",
+      "./node_modules/@types"
+    ]
+  },
+  "include": [
+    "./typechain",
+    "./deploy",
+    "./helpers",
+    "./@types"
+, "todo/013-vip-based-config.ts", "todo/014-riskfund-protocolshare.ts", "todo/015-transfer-funds-ownership.ts"  ],
+  "files": [
+    "./hardhat.config.ts"
+  ]
 }

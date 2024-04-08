@@ -1,0 +1,67 @@
+interface PreconfiguredAddresses {
+	[contract: string]: string
+}
+
+interface DeploymentConfig {
+	tokensConfig: TokenConfig[]
+	poolConfig: PoolConfig[]
+	accessControlConfig: AccessControlEntry[]
+	preconfiguredAddresses: PreconfiguredAddresses
+}
+
+interface TokenConfig {
+	isMock: boolean
+	name?: string
+	symbol: string
+	decimals?: number
+	tokenAddress: string
+	faucetInitialLiquidity?: boolean
+}
+
+interface PoolConfig {
+	id: string
+	name: string
+	closeFactor: string
+	liquidationIncentive: string
+	minLiquidatableCollateral: string
+	vtokens: VTokenConfig[]
+	rewards?: RewardConfig[]
+}
+
+// NOTE: markets, supplySpeeds, borrowSpeeds array sizes should match
+interface RewardConfig {
+	asset: string
+	markets: string[] // underlying asset symbol of a the e.g ["BNX","CAKE"]
+	supplySpeeds: string[]
+	borrowSpeeds: string[]
+}
+
+interface SpeedConfig {
+	borrowSpeed: string
+	supplySpeed: string
+}
+
+interface VTokenConfig {
+	name: string
+	symbol: string
+	asset: string // This should match a name property from a TokenCofig
+	rateModel: string
+	baseRatePerYear: string
+	multiplierPerYear: string
+	jumpMultiplierPerYear: string
+	kink_: string
+	collateralFactor: string
+	liquidationThreshold: string
+	reserveFactor: string
+	initialSupply: string
+	supplyCap: string
+	borrowCap: string
+	vTokenReceiver: string
+	reduceReservesBlockDelta: string
+}
+
+interface AccessControlEntry {
+	caller: string
+	target: string
+	method: string
+}

@@ -1,6 +1,17 @@
+import * as dotenv from "dotenv";
 import { HardhatUserConfig } from "hardhat/config";
+
+import "@nomicfoundation/hardhat-chai-matchers";
 import "@nomicfoundation/hardhat-toolbox";
-import "dotenv/config";
+import "@nomiclabs/hardhat-ethers";
+import "@nomiclabs/hardhat-etherscan";
+import "@openzeppelin/hardhat-upgrades";
+import "@typechain/hardhat";
+
+import "hardhat-deploy";
+import "hardhat-gas-reporter";
+import "solidity-coverage";
+import "solidity-docgen";
 
 const config: HardhatUserConfig = {
   gasReporter: {
@@ -20,10 +31,20 @@ const config: HardhatUserConfig = {
     }
   },
   networks: {
-
+    hardhat: {
+      allowUnlimitedContractSize: true,
+      loggingEnabled: false,
+      live: false,
+    },
   },
-  sourcify: {
-    enabled: true,
+  // Hardhat deploy
+  namedAccounts: {
+    deployer: 0,
+    acc1: 1,
+    acc2: 2,
+    proxyAdmin: 3,
+    acc3: 4,
+    SwapRouter: 5
   },
   mocha: {
     timeout: 20000,
