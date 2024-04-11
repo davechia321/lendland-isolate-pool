@@ -17,7 +17,7 @@ const func: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
   const comptrollers = poolConfig.map((pool: PoolConfig) => `Comptroller_${pool.id}`);
 
   const contracts = {
-    singleStepOwnership: ["ComptrollerBeacon", "VTokenBeacon"],
+    singleStepOwnership: ["ComptrollerBeacon", "LeTokenBeacon"],
     twoStepOwnership: ["PoolRegistry", ...comptrollers, ...rewardsDistributors],
   }
 

@@ -2,7 +2,7 @@
 pragma solidity 0.8.13;
 
 interface IProtocolShareReserve {
-    /// @notice it represents the type of vToken income
+    /// @notice it represents the type of leToken income
     enum IncomeType {
         SPREAD,
         LIQUIDATION

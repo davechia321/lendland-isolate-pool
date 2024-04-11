@@ -12,7 +12,7 @@ import { TimeManagerV8 } from "./TimeManagerV8.sol";
 
 /**
  * @title PrimeLiquidityProvider
- * @author Venus
+ * @author LendLand
  * @notice PrimeLiquidityProvider is used to fund Prime
  */
 contract PrimeLiquidityProvider is

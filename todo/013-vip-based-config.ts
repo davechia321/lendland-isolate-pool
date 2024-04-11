@@ -6,7 +6,7 @@ import { defaultAbiCoder, parseEther } from "ethers/lib/utils";
 
 import { globalConfig, getTokenConfig } from "../helpers/deploymentConfig";
 import { getUnderlyingToken, getUnregisteredPools, toAddress } from "../helpers/deploymentUtils";
-import { getUnregisteredRewardsDistributors, getUnregisteredVTokens } from "../helpers/deploymentUtils";
+import { getUnregisteredRewardsDistributors, getUnregisteredLeTokens } from "../helpers/deploymentUtils";
 import { AccessControlManager, Comptroller, PoolRegistry, RewardsDistributor } from "../typechain";
 
 interface GovernanceCommand {
@@ -31,14 +31,14 @@ const addRewardsDistributor = async (rewardsDistributor: RewardsDistributor, poo
 }
 
 const setRewardSpeed = async (pool: PoolConfig, rewardsDistributor: RewardsDistributor, rewardConfig: RewardConfig): Promise<GovernanceCommand> => {
-  const vTokenAddresses = await Promise.all(
+  const leTokenAddresses = await Promise.all(
     rewardConfig.markets.map(async (underlyingSymbol: string) => {
-      const vTokenConfig = pool.vtokens.find(vtoken => vtoken.asset === underlyingSymbol);
-      if (!vTokenConfig) throw new Error(`Market for ${underlyingSymbol} not found in pool ${pool.name}`);
+      const leTokenConfig = pool.letokens.find(letoken => letoken.asset === underlyingSymbol);
+      if (!leTokenConfig) throw new Error(`Market for ${underlyingSymbol} not found in pool ${pool.name}`);
 
-      const vToken = await ethers.getContract(`VToken_${vTokenConfig.symbol}`);
-      console.log(`Found ${underlyingSymbol} at ${vToken.address}`);
-      return vToken.address;
+      const leToken = await ethers.getContract(`LeToken_${leTokenConfig.symbol}`);
+      console.log(`Found ${underlyingSymbol} at ${leToken.address}`);
+      return leToken.address;
     }),
   )
 
@@ -47,7 +47,7 @@ const setRewardSpeed = async (pool: PoolConfig, rewardsDistributor: RewardsDistr
     contract: rewardsDistributor.address,
     signature: "setRewardTokenSpeeds(address[],uint256[],uint256[])",
     argTypes: ["address[]", "uint256[]", "uint256[]"],
-    parameters: [vTokenAddresses, rewardConfig.supplySpeeds, rewardConfig.borrowSpeeds],
+    parameters: [leTokenAddresses, rewardConfig.supplySpeeds, rewardConfig.borrowSpeeds],
     value: 0,
   }
 }
@@ -143,13 +143,13 @@ const addPools = async (unregisteredPools: PoolConfig[], poolsOwner: string, hre
   return commands.flat();
 }
 
-const transferInitialLiquidity = async (vTokenConfig: VTokenConfig, deploymentConfig: DeploymentConfig, hre: HardhatRuntimeEnvironment): Promise<GovernanceCommand[]> => {
+const transferInitialLiquidity = async (leTokenConfig: LeTokenConfig, deploymentConfig: DeploymentConfig, hre: HardhatRuntimeEnvironment): Promise<GovernanceCommand[]> => {
   if (!hre.network.live) {
     return [];
   }
 
   const { preconfiguredAddresses, tokensConfig } = deploymentConfig;
-  const { asset, initialSupply } = vTokenConfig;
+  const { asset, initialSupply } = leTokenConfig;
   const token = getTokenConfig(asset, tokensConfig);
   const tokenContract = await getUnderlyingToken(token.symbol, tokensConfig);
   console.log(`Adding a command to withdraw ${initialSupply} ${token.symbol} to Timelock from Treasury`);
@@ -163,9 +163,9 @@ const transferInitialLiquidity = async (vTokenConfig: VTokenConfig, deploymentCo
   }]
 }
 
-const approvePoolRegistry = async (poolRegistry: PoolRegistry, vTokenConfig: VTokenConfig, deploymentConfig: DeploymentConfig): Promise<GovernanceCommand[]> => {
+const approvePoolRegistry = async (poolRegistry: PoolRegistry, leTokenConfig: LeTokenConfig, deploymentConfig: DeploymentConfig): Promise<GovernanceCommand[]> => {
   const { tokensConfig } = deploymentConfig;
-  const { asset, initialSupply } = vTokenConfig;
+  const { asset, initialSupply } = leTokenConfig;
   const token = getTokenConfig(asset, tokensConfig);
   const tokenContract = await getUnderlyingToken(token.symbol, tokensConfig);
   console.log(`Adding commands to approve ${initialSupply} ${token.symbol} to PoolRegistry`);
@@ -185,28 +185,28 @@ const approvePoolRegistry = async (poolRegistry: PoolRegistry, vTokenConfig: VTo
   }]
 }
 
-const addMarket = async (poolRegistry: PoolRegistry, vTokenAddress: string, vTokenConfig: VTokenConfig, hre: HardhatRuntimeEnvironment): Promise<GovernanceCommand> => {
-  const { name, collateralFactor, liquidationThreshold, initialSupply, supplyCap, borrowCap } = vTokenConfig;
+const addMarket = async (poolRegistry: PoolRegistry, leTokenAddress: string, leTokenConfig: LeTokenConfig, hre: HardhatRuntimeEnvironment): Promise<GovernanceCommand> => {
+  const { name, collateralFactor, liquidationThreshold, initialSupply, supplyCap, borrowCap } = leTokenConfig;
   console.log("Adding a command to register " + name + " to PoolRegistry");
-  const receiver = await toAddress(vTokenConfig.vTokenReceiver, hre);
+  const receiver = await toAddress(leTokenConfig.leTokenReceiver, hre);
 
   return {
     contract: poolRegistry.address,
     signature: "addMarket((address,uint256,uint256,uint256,address,uint256,uint256))",
     argTypes: ["tuple(address, uint256, uint256, uint256, address, uint256, uint256)"],
     parameters: [
-      [vTokenAddress, collateralFactor, liquidationThreshold, initialSupply, receiver, supplyCap, borrowCap],
+      [leTokenAddress, collateralFactor, liquidationThreshold, initialSupply, receiver, supplyCap, borrowCap],
     ],
     value: 0,
   }
 }
 
-const setReduceReservesBlockDelta = async (vTokenAddress: string, vTokenConfig: VTokenConfig): Promise<GovernanceCommand> => {
-  const { name, reduceReservesBlockDelta } = vTokenConfig;
+const setReduceReservesBlockDelta = async (leTokenAddress: string, leTokenConfig: LeTokenConfig): Promise<GovernanceCommand> => {
+  const { name, reduceReservesBlockDelta } = leTokenConfig;
   console.log("Adding a command to set reduce reserves blcok delta to " + name);
 
   return {
-    contract: vTokenAddress,
+    contract: leTokenAddress,
     signature: "setReduceReservesBlockDelta(uint256)",
     argTypes: ["uint256"],
     parameters: [reduceReservesBlockDelta],
@@ -214,27 +214,27 @@ const setReduceReservesBlockDelta = async (vTokenAddress: string, vTokenConfig: 
   }
 }
 
-const addMarkets = async (unregisteredVTokens: PoolConfig[], deploymentConfig: DeploymentConfig, hre: HardhatRuntimeEnvironment) => {
+const addMarkets = async (unregisteredLeTokens: PoolConfig[], deploymentConfig: DeploymentConfig, hre: HardhatRuntimeEnvironment) => {
   const poolRegistry = await ethers.getContract<PoolRegistry>("PoolRegistry");
 
   const poolCommands = await Promise.all(
-    unregisteredVTokens.map(async (pool: PoolConfig) => {
-      const vTokenCommands = await Promise.all(
-        pool.vtokens.map(async (vTokenConfig: VTokenConfig) => {
-          const { name, symbol } = vTokenConfig;
-          const vToken = await ethers.getContract(`VToken_${symbol}`);
+    unregisteredLeTokens.map(async (pool: PoolConfig) => {
+      const leTokenCommands = await Promise.all(
+        pool.letokens.map(async (leTokenConfig: LeTokenConfig) => {
+          const { name, symbol } = leTokenConfig;
+          const leToken = await ethers.getContract(`LeToken_${symbol}`);
           console.log("Adding market " + name + " to pool " + pool.name);
 
           return [
-            ...(await transferInitialLiquidity(vTokenConfig, deploymentConfig, hre)),
-            ...(await approvePoolRegistry(poolRegistry, vTokenConfig, deploymentConfig)),
-            await setReduceReservesBlockDelta(vToken.address, vTokenConfig),
-            await addMarket(poolRegistry, vToken.address, vTokenConfig, hre),
+            ...(await transferInitialLiquidity(leTokenConfig, deploymentConfig, hre)),
+            ...(await approvePoolRegistry(poolRegistry, leTokenConfig, deploymentConfig)),
+            await setReduceReservesBlockDelta(leToken.address, leTokenConfig),
+            await addMarket(poolRegistry, leToken.address, leTokenConfig, hre),
           ]
         })
       )
 
-      return vTokenCommands.flat();
+      return leTokenCommands.flat();
     })
   )
 
@@ -318,7 +318,7 @@ const func: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
   const { poolConfig, preconfiguredAddresses } = globalConfig;
 
   const unregisteredPools = await getUnregisteredPools(poolConfig, hre);
-  const unregisteredVTokens = await getUnregisteredVTokens(poolConfig, hre);
+  const unregisteredLeTokens = await getUnregisteredLeTokens(poolConfig, hre);
   const unregisteredRewardsDistributors = await getUnregisteredRewardsDistributors(poolConfig, hre);
   const owner = preconfiguredAddresses.NormalTimelock || deployer;
 
@@ -326,7 +326,7 @@ const func: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
     ...(await configureAccessControls(globalConfig, hre)),
     ...(await acceptOwnership("PoolRegistry", owner, hre)),
     ...(await addPools(unregisteredPools, owner, hre)),
-    ...(await addMarkets(unregisteredVTokens, globalConfig, hre)),
+    ...(await addMarkets(unregisteredLeTokens, globalConfig, hre)),
     ...(await configureRewards(unregisteredRewardsDistributors, owner, hre)),
   ]
 

@@ -5,7 +5,7 @@ import { IERC20Upgradeable } from "@openzeppelin/contracts-upgradeable/token/ERC
 
 /**
  * @title IPrimeLiquidityProvider
- * @author Venus
+ * @author LendLand
  * @notice Interface for PrimeLiquidityProvider
  */
 interface IPrimeLiquidityProvider {

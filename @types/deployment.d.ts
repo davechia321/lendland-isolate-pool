@@ -24,7 +24,7 @@ interface PoolConfig {
 	closeFactor: string
 	liquidationIncentive: string
 	minLiquidatableCollateral: string
-	vtokens: VTokenConfig[]
+	letokens: LeTokenConfig[]
 	rewards?: RewardConfig[]
 }
 
@@ -41,7 +41,7 @@ interface SpeedConfig {
 	supplySpeed: string
 }
 
-interface VTokenConfig {
+interface LeTokenConfig {
 	name: string
 	symbol: string
 	asset: string // This should match a name property from a TokenCofig
@@ -56,7 +56,7 @@ interface VTokenConfig {
 	initialSupply: string
 	supplyCap: string
 	borrowCap: string
-	vTokenReceiver: string
+	leTokenReceiver: string
 	reduceReservesBlockDelta: string
 }
 

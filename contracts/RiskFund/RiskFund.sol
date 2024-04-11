@@ -9,7 +9,7 @@ import { ComptrollerInterface } from "../ComptrollerInterface.sol";
 import { IRiskFund } from "./IRiskFund.sol";
 import { ReserveHelpers } from "./ReserveHelpers.sol";
 import { ExponentialNoError } from "../ExponentialNoError.sol";
-import { VToken } from "../VToken.sol";
+import { LeToken } from "../LeToken.sol";
 import { ComptrollerViewInterface } from "../ComptrollerInterface.sol";
 import { Comptroller } from "../Comptroller.sol";
 import { PoolRegistry } from "../Pool/PoolRegistry.sol";
@@ -20,7 +20,7 @@ import { ApproveOrRevert } from "../lib/ApproveOrRevert.sol";
 
 /**
  * @title RiskFund
- * @author Venus
+ * @author LendLand
  * @notice Contract with basic features to track/hold different assets for different Comptrollers.
  * @dev This contract does not support BNB.
  */
@@ -162,7 +162,7 @@ contract RiskFund is AccessControlledV8, ExponentialNoError, ReserveHelpers, Max
 
     /**
      * @notice Swap array of pool assets into base asset's tokens of at least a minimum amount
-     * @param markets Array of vTokens whose assets to swap for base asset
+     * @param markets Array of leTokens whose assets to swap for base asset
      * @param amountsOutMin Minimum amount to receive for swap
      * @param paths A path consisting of PCS token pairs for each swap
      * @param deadline Deadline for the swap
@@ -188,13 +188,13 @@ contract RiskFund is AccessControlledV8, ExponentialNoError, ReserveHelpers, Max
         _ensureMaxLoops(marketsCount);
 
         for (uint256 i; i < marketsCount; ++i) {
-            address comptroller = address(VToken(markets[i]).comptroller());
+            address comptroller = address(LeToken(markets[i]).comptroller());
 
-            PoolRegistry.VenusPool memory pool = PoolRegistry(poolRegistry_).getPoolByComptroller(comptroller);
+            PoolRegistry.LendLandPool memory pool = PoolRegistry(poolRegistry_).getPoolByComptroller(comptroller);
             require(pool.comptroller == comptroller, "comptroller doesn't exist pool registry");
-            require(Comptroller(comptroller).isMarketListed(VToken(markets[i])), "market is not listed");
+            require(Comptroller(comptroller).isMarketListed(LeToken(markets[i])), "market is not listed");
 
-            uint256 swappedTokens = _swapAsset(VToken(markets[i]), comptroller, amountsOutMin[i], paths[i]);
+            uint256 swappedTokens = _swapAsset(LeToken(markets[i]), comptroller, amountsOutMin[i], paths[i]);
             _poolsAssetsReserves[comptroller][convertibleBaseAsset] += swappedTokens;
             assetsReserves[convertibleBaseAsset] += swappedTokens;
             totalAmount = totalAmount + swappedTokens;
@@ -265,22 +265,22 @@ contract RiskFund is AccessControlledV8, ExponentialNoError, ReserveHelpers, Max
 
     /**
      * @dev Swap single asset to base asset.
-     * @param vToken VToken
+     * @param leToken LeToken
      * @param comptroller Comptroller address
      * @param amountOutMin Minimum amount to receive for swap
      * @param path A path for the swap consisting of PCS token pairs
      * @return Number of swapped tokens.
      */
     function _swapAsset(
-        VToken vToken,
+        LeToken leToken,
         address comptroller,
         uint256 amountOutMin,
         address[] calldata path
     ) internal returns (uint256) {
-        require(amountOutMin != 0, "RiskFund: amountOutMin must be greater than 0 to swap vToken");
+        require(amountOutMin != 0, "RiskFund: amountOutMin must be greater than 0 to swap leToken");
         uint256 totalAmount;
 
-        address underlyingAsset = vToken.underlying();
+        address underlyingAsset = leToken.underlying();
         address convertibleBaseAsset_ = convertibleBaseAsset;
         uint256 balanceOfUnderlyingAsset = _poolsAssetsReserves[comptroller][underlyingAsset];
 

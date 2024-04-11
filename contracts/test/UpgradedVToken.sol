@@ -3,16 +3,16 @@ pragma solidity ^0.8.10;
 
 import { AccessControlManager } from "../access-controll/AccessControlManager.sol";
 
-import { VToken } from "../VToken.sol";
+import { LeToken } from "../LeToken.sol";
 import { ComptrollerInterface } from "../ComptrollerInterface.sol";
 import { InterestRateModel } from "../InterestRateModel.sol";
 
 /**
- * @title Venus's VToken Contract
- * @notice VTokens which wrap an EIP-20 underlying and are immutable
- * @author Venus
+ * @title LendLand's LeToken Contract
+ * @notice LeTokens which wrap an EIP-20 underlying and are immutable
+ * @author LendLand
  */
-contract UpgradedVToken is VToken {
+contract UpgradedLeToken is LeToken {
     /**
      * @notice Construct a new money market
      * @param underlying_ The address of the underlying asset

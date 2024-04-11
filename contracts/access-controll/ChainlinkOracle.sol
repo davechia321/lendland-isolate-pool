@@ -9,7 +9,7 @@ import "./AccessControlledV8.sol";
 
 /**
  * @title ChainlinkOracle
- * @author Venus
+ * @author LendLand
  * @notice This oracle fetches prices of assets from the Chainlink oracle.
  */
 contract ChainlinkOracle is AccessControlledV8, OracleInterface {

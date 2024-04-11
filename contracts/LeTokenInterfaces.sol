@@ -8,12 +8,12 @@ import { ComptrollerInterface } from "./ComptrollerInterface.sol";
 import { InterestRateModel } from "./InterestRateModel.sol";
 
 /**
- * @title VTokenStorage
- * @author Venus
- * @notice Storage layout used by the `VToken` contract
+ * @title LeTokenStorage
+ * @author LendLand
+ * @notice Storage layout used by the `LeToken` contract
  */
 // solhint-disable-next-line max-states-count
-contract VTokenStorage {
+contract LeTokenStorage {
     /**
      * @notice Container for borrow balance information
      * @member principal Total balance (with accrued interest), after applying the most recent balance-changing action
@@ -30,7 +30,7 @@ contract VTokenStorage {
     bool internal _notEntered;
 
     /**
-     * @notice Underlying asset for this VToken
+     * @notice Underlying asset for this LeToken
      */
     address public underlying;
 
@@ -61,7 +61,7 @@ contract VTokenStorage {
     uint256 internal constant MAX_RESERVE_FACTOR_MANTISSA = 1e18;
 
     /**
-     * @notice Contract which oversees inter-vToken operations
+     * @notice Contract which oversees inter-leToken operations
      */
     ComptrollerInterface public comptroller;
 
@@ -70,7 +70,7 @@ contract VTokenStorage {
      */
     InterestRateModel public interestRateModel;
 
-    // Initial exchange rate used when minting the first VTokens (used when totalSupply = 0)
+    // Initial exchange rate used when minting the first LeTokens (used when totalSupply = 0)
     uint256 internal initialExchangeRateMantissa;
 
     /**
@@ -146,11 +146,11 @@ contract VTokenStorage {
 }
 
 /**
- * @title VTokenInterface
- * @author Venus
- * @notice Interface implemented by the `VToken` contract
+ * @title LeTokenInterface
+ * @author LendLand
+ * @notice Interface implemented by the `LeToken` contract
  */
-abstract contract VTokenInterface is VTokenStorage {
+abstract contract LeTokenInterface is LeTokenStorage {
     struct RiskManagementInit {
         address shortfall;
         address payable protocolShareReserve;
@@ -212,7 +212,7 @@ abstract contract VTokenInterface is VTokenStorage {
         address indexed liquidator,
         address indexed borrower,
         uint256 repayAmount,
-        address indexed vTokenCollateral,
+        address indexed leTokenCollateral,
         uint256 seizeTokens
     );
 
@@ -316,7 +316,7 @@ abstract contract VTokenInterface is VTokenStorage {
     function liquidateBorrow(
         address borrower,
         uint256 repayAmount,
-        VTokenInterface vTokenCollateral
+        LeTokenInterface leTokenCollateral
     ) external virtual returns (uint256);
 
     function healBorrow(address payer, address borrower, uint256 repayAmount) external virtual;
@@ -325,7 +325,7 @@ abstract contract VTokenInterface is VTokenStorage {
         address liquidator,
         address borrower,
         uint256 repayAmount,
-        VTokenInterface vTokenCollateral,
+        LeTokenInterface leTokenCollateral,
         bool skipCloseFactorCheck
     ) external virtual;
 
@@ -380,10 +380,10 @@ abstract contract VTokenInterface is VTokenStorage {
     function getCash() external view virtual returns (uint256);
 
     /**
-     * @notice Indicator that this is a VToken contract (for inspection)
+     * @notice Indicator that this is a LeToken contract (for inspection)
      * @return Always true
      */
-    function isVToken() external pure virtual returns (bool) {
+    function isLeToken() external pure virtual returns (bool) {
         return true;
     }
 }

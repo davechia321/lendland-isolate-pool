@@ -10,16 +10,16 @@ import { ResilientOracleInterface } from "./access-controll/interfaces/OracleInt
 import { ComptrollerInterface, Action } from "./ComptrollerInterface.sol";
 import { ComptrollerStorage } from "./ComptrollerStorage.sol";
 import { ExponentialNoError } from "./ExponentialNoError.sol";
-import { VToken } from "./VToken.sol";
+import { LeToken } from "./LeToken.sol";
 import { RewardsDistributor } from "./Rewards/RewardsDistributor.sol";
 import { MaxLoopsLimitHelper } from "./MaxLoopsLimitHelper.sol";
 import { ensureNonzeroAddress } from "./lib/validators.sol";
 
 /**
  * @title Comptroller
- * @author Venus
+ * @author LendLand
  * @notice The Comptroller is designed to provide checks for all minting, redeeming, transferring, borrowing, lending, repaying, liquidating,
- * and seizing done by the `vToken` contract. Each pool has one `Comptroller` checking these interactions across markets. When a user interacts
+ * and seizing done by the `leToken` contract. Each pool has one `Comptroller` checking these interactions across markets. When a user interacts
  * with a given market by one of these main actions, a call is made to a corresponding hook in the associated `Comptroller`, which either allows
  * or reverts the transaction. These hooks also update supply and borrow rewards as they are called. The comptroller holds the logic for assessing
  * liquidity snapshots of an account via the collateral factor and liquidation threshold. This check determines the collateral needed for a borrow,
@@ -51,20 +51,20 @@ contract Comptroller is
     address public immutable poolRegistry;
 
     /// @notice Emitted when an account enters a market
-    event MarketEntered(VToken indexed vToken, address indexed account);
+    event MarketEntered(LeToken indexed leToken, address indexed account);
 
     /// @notice Emitted when an account exits a market
-    event MarketExited(VToken indexed vToken, address indexed account);
+    event MarketExited(LeToken indexed leToken, address indexed account);
 
     /// @notice Emitted when close factor is changed by admin
     event NewCloseFactor(uint256 oldCloseFactorMantissa, uint256 newCloseFactorMantissa);
 
     /// @notice Emitted when a collateral factor is changed by admin
-    event NewCollateralFactor(VToken vToken, uint256 oldCollateralFactorMantissa, uint256 newCollateralFactorMantissa);
+    event NewCollateralFactor(LeToken leToken, uint256 oldCollateralFactorMantissa, uint256 newCollateralFactorMantissa);
 
     /// @notice Emitted when liquidation threshold is changed by admin
     event NewLiquidationThreshold(
-        VToken vToken,
+        LeToken leToken,
         uint256 oldLiquidationThresholdMantissa,
         uint256 newLiquidationThresholdMantissa
     );
@@ -76,28 +76,28 @@ contract Comptroller is
     event NewPriceOracle(ResilientOracleInterface oldPriceOracle, ResilientOracleInterface newPriceOracle);
 
     /// @notice Emitted when an action is paused on a market
-    event ActionPausedMarket(VToken vToken, Action action, bool pauseState);
+    event ActionPausedMarket(LeToken leToken, Action action, bool pauseState);
 
-    /// @notice Emitted when borrow cap for a vToken is changed
-    event NewBorrowCap(VToken indexed vToken, uint256 newBorrowCap);
+    /// @notice Emitted when borrow cap for a leToken is changed
+    event NewBorrowCap(LeToken indexed leToken, uint256 newBorrowCap);
 
     /// @notice Emitted when the collateral threshold (in USD) for non-batch liquidations is changed
     event NewMinLiquidatableCollateral(uint256 oldMinLiquidatableCollateral, uint256 newMinLiquidatableCollateral);
 
-    /// @notice Emitted when supply cap for a vToken is changed
-    event NewSupplyCap(VToken indexed vToken, uint256 newSupplyCap);
+    /// @notice Emitted when supply cap for a leToken is changed
+    event NewSupplyCap(LeToken indexed leToken, uint256 newSupplyCap);
 
     /// @notice Emitted when a rewards distributor is added
     event NewRewardsDistributor(address indexed rewardsDistributor, address indexed rewardToken);
 
     /// @notice Emitted when a market is supported
-    event MarketSupported(VToken vToken);
+    event MarketSupported(LeToken leToken);
 
     /// @notice Emitted when prime token contract address is changed
     event NewPrimeToken(IPrime oldPrimeToken, IPrime newPrimeToken);
 
     /// @notice Emitted when forced liquidation is enabled or disabled for a market
-    event IsForcedLiquidationEnabledUpdated(address indexed vToken, bool enable);
+    event IsForcedLiquidationEnabledUpdated(address indexed leToken, bool enable);
 
     /// @notice Emitted when the borrowing or redeeming delegate rights are updated for an account
     event DelegateUpdated(address indexed approver, address indexed delegate, bool approved);
@@ -112,10 +112,10 @@ contract Comptroller is
     error UnexpectedSender(address expectedSender, address actualSender);
 
     /// @notice Thrown when the oracle returns an invalid price for some asset
-    error PriceError(address vToken);
+    error PriceError(address leToken);
 
-    /// @notice Thrown if VToken unexpectedly returned a nonzero error code while trying to get account snapshot
-    error SnapshotError(address vToken, address user);
+    /// @notice Thrown if LeToken unexpectedly returned a nonzero error code while trying to get account snapshot
+    error SnapshotError(address leToken, address user);
 
     /// @notice Thrown when the market is not listed
     error MarketNotListed(address market);
@@ -124,7 +124,7 @@ contract Comptroller is
     error ComptrollerMismatch();
 
     /// @notice Thrown when user is not member of market
-    error MarketNotCollateral(address vToken, address user);
+    error MarketNotCollateral(address leToken, address user);
 
     /**
      * @notice Thrown during the liquidation if user's total collateral amount is lower than
@@ -185,21 +185,21 @@ contract Comptroller is
 
     /**
      * @notice Add assets to be included in account liquidity calculation; enabling them to be used as collateral
-     * @param vTokens The list of addresses of the vToken markets to be enabled
-     * @return errors An array of NO_ERROR for compatibility with Venus core tooling
+     * @param leTokens The list of addresses of the leToken markets to be enabled
+     * @return errors An array of NO_ERROR for compatibility with LendLand core tooling
      * @custom:event MarketEntered is emitted for each market on success
      * @custom:error ActionPaused error is thrown if entering any of the markets is paused
      * @custom:error MarketNotListed error is thrown if any of the markets is not listed
      * @custom:access Not restricted
      */
-    function enterMarkets(address[] memory vTokens) external override returns (uint256[] memory) {
-        uint256 len = vTokens.length;
+    function enterMarkets(address[] memory leTokens) external override returns (uint256[] memory) {
+        uint256 len = leTokens.length;
 
         uint256[] memory results = new uint256[](len);
         for (uint256 i; i < len; ++i) {
-            VToken vToken = VToken(vTokens[i]);
+            LeToken leToken = LeToken(leTokens[i]);
 
-            _addToMarket(vToken, msg.sender);
+            _addToMarket(leToken, msg.sender);
             results[i] = NO_ERROR;
         }
 
@@ -212,7 +212,7 @@ contract Comptroller is
      *  Upon a delegated borrow, the delegate will receive the funds, and the borrower
      *  will see the debt on their account
      *  Upon a delegated redeem, the delegate will receive the redeemed amount and the approver
-     *  will see a deduction in his vToken balance
+     *  will see a deduction in his leToken balance
      * @param delegate The address to update the rights for
      * @param approved Whether to grant (true) or revoke (false) the borrowing or redeeming rights
      * @custom:event DelegateUpdated emits on success
@@ -234,22 +234,22 @@ contract Comptroller is
      * @notice Removes asset from sender's account liquidity calculation; disabling them as collateral
      * @dev Sender must not have an outstanding borrow balance in the asset,
      *  or be providing necessary collateral for an outstanding borrow.
-     * @param vTokenAddress The address of the asset to be removed
-     * @return error Always NO_ERROR for compatibility with Venus core tooling
+     * @param leTokenAddress The address of the asset to be removed
+     * @return error Always NO_ERROR for compatibility with LendLand core tooling
      * @custom:event MarketExited is emitted on success
      * @custom:error ActionPaused error is thrown if exiting the market is paused
      * @custom:error NonzeroBorrowBalance error is thrown if the user has an outstanding borrow in this market
      * @custom:error MarketNotListed error is thrown when the market is not listed
      * @custom:error InsufficientLiquidity error is thrown if exiting the market would lead to user's insolvency
-     * @custom:error SnapshotError is thrown if some vToken fails to return the account's supply and borrows
+     * @custom:error SnapshotError is thrown if some leToken fails to return the account's supply and borrows
      * @custom:error PriceError is thrown if the oracle returns an incorrect price for some asset
      * @custom:access Not restricted
      */
-    function exitMarket(address vTokenAddress) external override returns (uint256) {
-        _checkActionPauseState(vTokenAddress, Action.EXIT_MARKET);
-        VToken vToken = VToken(vTokenAddress);
-        /* Get sender tokensHeld and amountOwed underlying from the vToken */
-        (uint256 tokensHeld, uint256 amountOwed, ) = _safeGetAccountSnapshot(vToken, msg.sender);
+    function exitMarket(address leTokenAddress) external override returns (uint256) {
+        _checkActionPauseState(leTokenAddress, Action.EXIT_MARKET);
+        LeToken leToken = LeToken(leTokenAddress);
+        /* Get sender tokensHeld and amountOwed underlying from the leToken */
+        (uint256 tokensHeld, uint256 amountOwed, ) = _safeGetAccountSnapshot(leToken, msg.sender);
 
         /* Fail if the sender has a borrow balance */
         if (amountOwed != 0) {
@@ -257,26 +257,26 @@ contract Comptroller is
         }
 
         /* Fail if the sender is not permitted to redeem all of their tokens */
-        _checkRedeemAllowed(vTokenAddress, msg.sender, tokensHeld);
+        _checkRedeemAllowed(leTokenAddress, msg.sender, tokensHeld);
 
-        Market storage marketToExit = markets[address(vToken)];
+        Market storage marketToExit = markets[address(leToken)];
 
         /* Return true if the sender is not already ‘in’ the market */
         if (!marketToExit.accountMembership[msg.sender]) {
             return NO_ERROR;
         }
 
-        /* Set vToken account membership to false */
+        /* Set leToken account membership to false */
         delete marketToExit.accountMembership[msg.sender];
 
-        /* Delete vToken from the account’s list of assets */
+        /* Delete leToken from the account’s list of assets */
         // load into memory for faster iteration
-        VToken[] memory userAssetList = accountAssets[msg.sender];
+        LeToken[] memory userAssetList = accountAssets[msg.sender];
         uint256 len = userAssetList.length;
 
         uint256 assetIndex = len;
         for (uint256 i; i < len; ++i) {
-            if (userAssetList[i] == vToken) {
+            if (userAssetList[i] == leToken) {
                 assetIndex = i;
                 break;
             }
@@ -286,11 +286,11 @@ contract Comptroller is
         assert(assetIndex < len);
 
         // copy last item in list to location of item to be removed, reduce length by 1
-        VToken[] storage storedList = accountAssets[msg.sender];
+        LeToken[] storage storedList = accountAssets[msg.sender];
         storedList[assetIndex] = storedList[storedList.length - 1];
         storedList.pop();
 
-        emit MarketExited(vToken, msg.sender);
+        emit MarketExited(leToken, msg.sender);
 
         return NO_ERROR;
     }
@@ -299,7 +299,7 @@ contract Comptroller is
 
     /**
      * @notice Checks if the account should be allowed to mint tokens in the given market
-     * @param vToken The market to verify the mint against
+     * @param leToken The market to verify the mint against
      * @param minter The account which would get the minted tokens
      * @param mintAmount The amount of underlying being supplied to the market in exchange for tokens
      * @custom:error ActionPaused error is thrown if supplying to this market is paused
@@ -307,21 +307,21 @@ contract Comptroller is
      * @custom:error SupplyCapExceeded error is thrown if the total supply exceeds the cap after minting
      * @custom:access Not restricted
      */
-    function preMintHook(address vToken, address minter, uint256 mintAmount) external override {
-        _checkActionPauseState(vToken, Action.MINT);
+    function preMintHook(address leToken, address minter, uint256 mintAmount) external override {
+        _checkActionPauseState(leToken, Action.MINT);
 
-        if (!markets[vToken].isListed) {
-            revert MarketNotListed(address(vToken));
+        if (!markets[leToken].isListed) {
+            revert MarketNotListed(address(leToken));
         }
 
-        uint256 supplyCap = supplyCaps[vToken];
+        uint256 supplyCap = supplyCaps[leToken];
         // Skipping the cap check for uncapped coins to save some gas
         if (supplyCap != type(uint256).max) {
-            uint256 vTokenSupply = VToken(vToken).totalSupply();
-            Exp memory exchangeRate = Exp({ mantissa: VToken(vToken).exchangeRateStored() });
-            uint256 nextTotalSupply = mul_ScalarTruncateAddUInt(exchangeRate, vTokenSupply, mintAmount);
+            uint256 leTokenSupply = LeToken(leToken).totalSupply();
+            Exp memory exchangeRate = Exp({ mantissa: LeToken(leToken).exchangeRateStored() });
+            uint256 nextTotalSupply = mul_ScalarTruncateAddUInt(exchangeRate, leTokenSupply, mintAmount);
             if (nextTotalSupply > supplyCap) {
-                revert SupplyCapExceeded(vToken, supplyCap);
+                revert SupplyCapExceeded(leToken, supplyCap);
             }
         }
 
@@ -330,193 +330,193 @@ contract Comptroller is
 
         for (uint256 i; i < rewardDistributorsCount; ++i) {
             RewardsDistributor rewardsDistributor = rewardsDistributors[i];
-            rewardsDistributor.updateRewardTokenSupplyIndex(vToken);
-            rewardsDistributor.distributeSupplierRewardToken(vToken, minter);
+            rewardsDistributor.updateRewardTokenSupplyIndex(leToken);
+            rewardsDistributor.distributeSupplierRewardToken(leToken, minter);
         }
     }
 
     /**
      * @notice Validates mint, accrues interest and updates score in prime. Reverts on rejection. May emit logs.
-     * @param vToken Asset being minted
+     * @param leToken Asset being minted
      * @param minter The address minting the tokens
      * @param actualMintAmount The amount of the underlying asset being minted
      * @param mintTokens The number of tokens being minted
      */
     // solhint-disable-next-line no-unused-vars
-    function mintVerify(address vToken, address minter, uint256 actualMintAmount, uint256 mintTokens) external {
+    function mintVerify(address leToken, address minter, uint256 actualMintAmount, uint256 mintTokens) external {
         if (address(prime) != address(0)) {
-            prime.accrueInterestAndUpdateScore(minter, vToken);
+            prime.accrueInterestAndUpdateScore(minter, leToken);
         }
     }
 
     /**
      * @notice Checks if the account should be allowed to redeem tokens in the given market
-     * @param vToken The market to verify the redeem against
+     * @param leToken The market to verify the redeem against
      * @param redeemer The account which would redeem the tokens
-     * @param redeemTokens The number of vTokens to exchange for the underlying asset in the market
+     * @param redeemTokens The number of leTokens to exchange for the underlying asset in the market
      * @custom:error ActionPaused error is thrown if withdrawals are paused in this market
      * @custom:error MarketNotListed error is thrown when the market is not listed
      * @custom:error InsufficientLiquidity error is thrown if the withdrawal would lead to user's insolvency
-     * @custom:error SnapshotError is thrown if some vToken fails to return the account's supply and borrows
+     * @custom:error SnapshotError is thrown if some leToken fails to return the account's supply and borrows
      * @custom:error PriceError is thrown if the oracle returns an incorrect price for some asset
      * @custom:access Not restricted
      */
-    function preRedeemHook(address vToken, address redeemer, uint256 redeemTokens) external override {
-        _checkActionPauseState(vToken, Action.REDEEM);
+    function preRedeemHook(address leToken, address redeemer, uint256 redeemTokens) external override {
+        _checkActionPauseState(leToken, Action.REDEEM);
 
-        _checkRedeemAllowed(vToken, redeemer, redeemTokens);
+        _checkRedeemAllowed(leToken, redeemer, redeemTokens);
 
         // Keep the flywheel moving
         uint256 rewardDistributorsCount = rewardsDistributors.length;
 
         for (uint256 i; i < rewardDistributorsCount; ++i) {
             RewardsDistributor rewardsDistributor = rewardsDistributors[i];
-            rewardsDistributor.updateRewardTokenSupplyIndex(vToken);
-            rewardsDistributor.distributeSupplierRewardToken(vToken, redeemer);
+            rewardsDistributor.updateRewardTokenSupplyIndex(leToken);
+            rewardsDistributor.distributeSupplierRewardToken(leToken, redeemer);
         }
     }
 
     /**
      * @notice Validates redeem, accrues interest and updates score in prime. Reverts on rejection. May emit logs.
-     * @param vToken Asset being redeemed
+     * @param leToken Asset being redeemed
      * @param redeemer The address redeeming the tokens
      * @param redeemAmount The amount of the underlying asset being redeemed
      * @param redeemTokens The number of tokens being redeemed
      */
-    function redeemVerify(address vToken, address redeemer, uint256 redeemAmount, uint256 redeemTokens) external {
+    function redeemVerify(address leToken, address redeemer, uint256 redeemAmount, uint256 redeemTokens) external {
         if (address(prime) != address(0)) {
-            prime.accrueInterestAndUpdateScore(redeemer, vToken);
+            prime.accrueInterestAndUpdateScore(redeemer, leToken);
         }
     }
 
     /**
      * @notice Validates repayBorrow, accrues interest and updates score in prime. Reverts on rejection. May emit logs.
-     * @param vToken Asset being repaid
+     * @param leToken Asset being repaid
      * @param payer The address repaying the borrow
      * @param borrower The address of the borrower
      * @param actualRepayAmount The amount of underlying being repaid
      */
     function repayBorrowVerify(
-        address vToken,
+        address leToken,
         address payer, // solhint-disable-line no-unused-vars
         address borrower,
         uint256 actualRepayAmount, // solhint-disable-line no-unused-vars
         uint256 borrowerIndex // solhint-disable-line no-unused-vars
     ) external {
         if (address(prime) != address(0)) {
-            prime.accrueInterestAndUpdateScore(borrower, vToken);
+            prime.accrueInterestAndUpdateScore(borrower, leToken);
         }
     }
 
     /**
      * @notice Validates liquidateBorrow, accrues interest and updates score in prime. Reverts on rejection. May emit logs.
-     * @param vTokenBorrowed Asset which was borrowed by the borrower
-     * @param vTokenCollateral Asset which was used as collateral and will be seized
+     * @param leTokenBorrowed Asset which was borrowed by the borrower
+     * @param leTokenCollateral Asset which was used as collateral and will be seized
      * @param liquidator The address repaying the borrow and seizing the collateral
      * @param borrower The address of the borrower
      * @param actualRepayAmount The amount of underlying being repaid
      * @param seizeTokens The amount of collateral token that will be seized
      */
     function liquidateBorrowVerify(
-        address vTokenBorrowed,
-        address vTokenCollateral, // solhint-disable-line no-unused-vars
+        address leTokenBorrowed,
+        address leTokenCollateral, // solhint-disable-line no-unused-vars
         address liquidator,
         address borrower,
         uint256 actualRepayAmount, // solhint-disable-line no-unused-vars
         uint256 seizeTokens // solhint-disable-line no-unused-vars
     ) external {
         if (address(prime) != address(0)) {
-            prime.accrueInterestAndUpdateScore(borrower, vTokenBorrowed);
-            prime.accrueInterestAndUpdateScore(liquidator, vTokenBorrowed);
+            prime.accrueInterestAndUpdateScore(borrower, leTokenBorrowed);
+            prime.accrueInterestAndUpdateScore(liquidator, leTokenBorrowed);
         }
     }
 
     /**
      * @notice Validates seize, accrues interest and updates score in prime. Reverts on rejection. May emit logs.
-     * @param vTokenCollateral Asset which was used as collateral and will be seized
-     * @param vTokenBorrowed Asset which was borrowed by the borrower
+     * @param leTokenCollateral Asset which was used as collateral and will be seized
+     * @param leTokenBorrowed Asset which was borrowed by the borrower
      * @param liquidator The address repaying the borrow and seizing the collateral
      * @param borrower The address of the borrower
      * @param seizeTokens The number of collateral tokens to seize
      */
     function seizeVerify(
-        address vTokenCollateral,
-        address vTokenBorrowed, // solhint-disable-line no-unused-vars
+        address leTokenCollateral,
+        address leTokenBorrowed, // solhint-disable-line no-unused-vars
         address liquidator,
         address borrower,
         uint256 seizeTokens // solhint-disable-line no-unused-vars
     ) external {
         if (address(prime) != address(0)) {
-            prime.accrueInterestAndUpdateScore(borrower, vTokenCollateral);
-            prime.accrueInterestAndUpdateScore(liquidator, vTokenCollateral);
+            prime.accrueInterestAndUpdateScore(borrower, leTokenCollateral);
+            prime.accrueInterestAndUpdateScore(liquidator, leTokenCollateral);
         }
     }
 
     /**
      * @notice Validates transfer, accrues interest and updates score in prime. Reverts on rejection. May emit logs.
-     * @param vToken Asset being transferred
+     * @param leToken Asset being transferred
      * @param src The account which sources the tokens
      * @param dst The account which receives the tokens
-     * @param transferTokens The number of vTokens to transfer
+     * @param transferTokens The number of leTokens to transfer
      */
     // solhint-disable-next-line no-unused-vars
-    function transferVerify(address vToken, address src, address dst, uint256 transferTokens) external {
+    function transferVerify(address leToken, address src, address dst, uint256 transferTokens) external {
         if (address(prime) != address(0)) {
-            prime.accrueInterestAndUpdateScore(src, vToken);
-            prime.accrueInterestAndUpdateScore(dst, vToken);
+            prime.accrueInterestAndUpdateScore(src, leToken);
+            prime.accrueInterestAndUpdateScore(dst, leToken);
         }
     }
 
     /**
      * @notice Checks if the account should be allowed to borrow the underlying asset of the given market
-     * @param vToken The market to verify the borrow against
+     * @param leToken The market to verify the borrow against
      * @param borrower The account which would borrow the asset
      * @param borrowAmount The amount of underlying the account would borrow
      * @custom:error ActionPaused error is thrown if borrowing is paused in this market
      * @custom:error MarketNotListed error is thrown when the market is not listed
      * @custom:error InsufficientLiquidity error is thrown if there is not enough collateral to borrow
      * @custom:error BorrowCapExceeded is thrown if the borrow cap will be exceeded should this borrow succeed
-     * @custom:error SnapshotError is thrown if some vToken fails to return the account's supply and borrows
+     * @custom:error SnapshotError is thrown if some leToken fails to return the account's supply and borrows
      * @custom:error PriceError is thrown if the oracle returns an incorrect price for some asset
-     * @custom:access Not restricted if vToken is enabled as collateral, otherwise only vToken
+     * @custom:access Not restricted if leToken is enabled as collateral, otherwise only leToken
      */
     /// disable-eslint
-    function preBorrowHook(address vToken, address borrower, uint256 borrowAmount) external override {
-        _checkActionPauseState(vToken, Action.BORROW);
+    function preBorrowHook(address leToken, address borrower, uint256 borrowAmount) external override {
+        _checkActionPauseState(leToken, Action.BORROW);
 
-        if (!markets[vToken].isListed) {
-            revert MarketNotListed(address(vToken));
+        if (!markets[leToken].isListed) {
+            revert MarketNotListed(address(leToken));
         }
 
-        if (!markets[vToken].accountMembership[borrower]) {
-            // only vTokens may call borrowAllowed if borrower not in market
-            _checkSenderIs(vToken);
+        if (!markets[leToken].accountMembership[borrower]) {
+            // only leTokens may call borrowAllowed if borrower not in market
+            _checkSenderIs(leToken);
 
             // attempt to add borrower to the market or revert
-            _addToMarket(VToken(msg.sender), borrower);
+            _addToMarket(LeToken(msg.sender), borrower);
         }
 
         // Update the prices of tokens
         updatePrices(borrower);
 
-        if (oracle.getUnderlyingPrice(vToken) == 0) {
-            revert PriceError(address(vToken));
+        if (oracle.getUnderlyingPrice(leToken) == 0) {
+            revert PriceError(address(leToken));
         }
 
-        uint256 borrowCap = borrowCaps[vToken];
+        uint256 borrowCap = borrowCaps[leToken];
         // Skipping the cap check for uncapped coins to save some gas
         if (borrowCap != type(uint256).max) {
-            uint256 totalBorrows = VToken(vToken).totalBorrows();
-            uint256 badDebt = VToken(vToken).badDebt();
+            uint256 totalBorrows = LeToken(leToken).totalBorrows();
+            uint256 badDebt = LeToken(leToken).badDebt();
             uint256 nextTotalBorrows = totalBorrows + borrowAmount + badDebt;
             if (nextTotalBorrows > borrowCap) {
-                revert BorrowCapExceeded(vToken, borrowCap);
+                revert BorrowCapExceeded(leToken, borrowCap);
             }
         }
 
         AccountLiquiditySnapshot memory snapshot = _getHypotheticalLiquiditySnapshot(
             borrower,
-            VToken(vToken),
+            LeToken(leToken),
             0,
             borrowAmount,
             _getCollateralFactor
@@ -526,63 +526,63 @@ contract Comptroller is
             revert InsufficientLiquidity();
         }
 
-        Exp memory borrowIndex = Exp({ mantissa: VToken(vToken).borrowIndex() });
+        Exp memory borrowIndex = Exp({ mantissa: LeToken(leToken).borrowIndex() });
 
         // Keep the flywheel moving
         uint256 rewardDistributorsCount = rewardsDistributors.length;
 
         for (uint256 i; i < rewardDistributorsCount; ++i) {
             RewardsDistributor rewardsDistributor = rewardsDistributors[i];
-            rewardsDistributor.updateRewardTokenBorrowIndex(vToken, borrowIndex);
-            rewardsDistributor.distributeBorrowerRewardToken(vToken, borrower, borrowIndex);
+            rewardsDistributor.updateRewardTokenBorrowIndex(leToken, borrowIndex);
+            rewardsDistributor.distributeBorrowerRewardToken(leToken, borrower, borrowIndex);
         }
     }
 
     /**
      * @notice Validates borrow, accrues interest and updates score in prime. Reverts on rejection. May emit logs.
-     * @param vToken Asset whose underlying is being borrowed
+     * @param leToken Asset whose underlying is being borrowed
      * @param borrower The address borrowing the underlying
      * @param borrowAmount The amount of the underlying asset requested to borrow
      */
     // solhint-disable-next-line no-unused-vars
-    function borrowVerify(address vToken, address borrower, uint256 borrowAmount) external {
+    function borrowVerify(address leToken, address borrower, uint256 borrowAmount) external {
         if (address(prime) != address(0)) {
-            prime.accrueInterestAndUpdateScore(borrower, vToken);
+            prime.accrueInterestAndUpdateScore(borrower, leToken);
         }
     }
 
     /**
      * @notice Checks if the account should be allowed to repay a borrow in the given market
-     * @param vToken The market to verify the repay against
+     * @param leToken The market to verify the repay against
      * @param borrower The account which would borrowed the asset
      * @custom:error ActionPaused error is thrown if repayments are paused in this market
      * @custom:error MarketNotListed error is thrown when the market is not listed
      * @custom:access Not restricted
      */
-    function preRepayHook(address vToken, address borrower) external override {
-        _checkActionPauseState(vToken, Action.REPAY);
+    function preRepayHook(address leToken, address borrower) external override {
+        _checkActionPauseState(leToken, Action.REPAY);
 
-        oracle.updatePrice(vToken);
+        oracle.updatePrice(leToken);
 
-        if (!markets[vToken].isListed) {
-            revert MarketNotListed(address(vToken));
+        if (!markets[leToken].isListed) {
+            revert MarketNotListed(address(leToken));
         }
 
         // Keep the flywheel moving
         uint256 rewardDistributorsCount = rewardsDistributors.length;
 
         for (uint256 i; i < rewardDistributorsCount; ++i) {
-            Exp memory borrowIndex = Exp({ mantissa: VToken(vToken).borrowIndex() });
+            Exp memory borrowIndex = Exp({ mantissa: LeToken(leToken).borrowIndex() });
             RewardsDistributor rewardsDistributor = rewardsDistributors[i];
-            rewardsDistributor.updateRewardTokenBorrowIndex(vToken, borrowIndex);
-            rewardsDistributor.distributeBorrowerRewardToken(vToken, borrower, borrowIndex);
+            rewardsDistributor.updateRewardTokenBorrowIndex(leToken, borrowIndex);
+            rewardsDistributor.distributeBorrowerRewardToken(leToken, borrower, borrowIndex);
         }
     }
 
     /**
      * @notice Checks if the liquidation should be allowed to occur
-     * @param vTokenBorrowed Asset which was borrowed by the borrower
-     * @param vTokenCollateral Asset which was used as collateral and will be seized
+     * @param leTokenBorrowed Asset which was borrowed by the borrower
+     * @param leTokenCollateral Asset which was used as collateral and will be seized
      * @param borrower The address of the borrower
      * @param repayAmount The amount of underlying being repaid
      * @param skipLiquidityCheck Allows the borrow to be liquidated regardless of the account liquidity
@@ -591,35 +591,35 @@ contract Comptroller is
      * @custom:error TooMuchRepay error is thrown if the liquidator is trying to repay more than allowed by close factor
      * @custom:error MinimalCollateralViolated is thrown if the users' total collateral is lower than the threshold for non-batch liquidations
      * @custom:error InsufficientShortfall is thrown when trying to liquidate a healthy account
-     * @custom:error SnapshotError is thrown if some vToken fails to return the account's supply and borrows
+     * @custom:error SnapshotError is thrown if some leToken fails to return the account's supply and borrows
      * @custom:error PriceError is thrown if the oracle returns an incorrect price for some asset
      */
     function preLiquidateHook(
-        address vTokenBorrowed,
-        address vTokenCollateral,
+        address leTokenBorrowed,
+        address leTokenCollateral,
         address borrower,
         uint256 repayAmount,
         bool skipLiquidityCheck
     ) external override {
         // Pause Action.LIQUIDATE on BORROWED TOKEN to prevent liquidating it.
-        // If we want to pause liquidating to vTokenCollateral, we should pause
+        // If we want to pause liquidating to leTokenCollateral, we should pause
         // Action.SEIZE on it
-        _checkActionPauseState(vTokenBorrowed, Action.LIQUIDATE);
+        _checkActionPauseState(leTokenBorrowed, Action.LIQUIDATE);
 
         // Update the prices of tokens
         updatePrices(borrower);
 
-        if (!markets[vTokenBorrowed].isListed) {
-            revert MarketNotListed(address(vTokenBorrowed));
+        if (!markets[leTokenBorrowed].isListed) {
+            revert MarketNotListed(address(leTokenBorrowed));
         }
-        if (!markets[vTokenCollateral].isListed) {
-            revert MarketNotListed(address(vTokenCollateral));
+        if (!markets[leTokenCollateral].isListed) {
+            revert MarketNotListed(address(leTokenCollateral));
         }
 
-        uint256 borrowBalance = VToken(vTokenBorrowed).borrowBalanceStored(borrower);
+        uint256 borrowBalance = LeToken(leTokenBorrowed).borrowBalanceStored(borrower);
 
         /* Allow accounts to be liquidated if it is a forced liquidation */
-        if (skipLiquidityCheck || isForcedLiquidationEnabled[vTokenBorrowed]) {
+        if (skipLiquidityCheck || isForcedLiquidationEnabled[leTokenBorrowed]) {
             if (repayAmount > borrowBalance) {
                 revert TooMuchRepay();
             }
@@ -647,8 +647,8 @@ contract Comptroller is
 
     /**
      * @notice Checks if the seizing of assets should be allowed to occur
-     * @param vTokenCollateral Asset which was used as collateral and will be seized
-     * @param seizerContract Contract that tries to seize the asset (either borrowed vToken or Comptroller)
+     * @param leTokenCollateral Asset which was used as collateral and will be seized
+     * @param seizerContract Contract that tries to seize the asset (either borrowed leToken or Comptroller)
      * @param liquidator The address repaying the borrow and seizing the collateral
      * @param borrower The address of the borrower
      * @custom:error ActionPaused error is thrown if seizing this type of collateral is paused
@@ -657,26 +657,26 @@ contract Comptroller is
      * @custom:access Not restricted
      */
     function preSeizeHook(
-        address vTokenCollateral,
+        address leTokenCollateral,
         address seizerContract,
         address liquidator,
         address borrower
     ) external override {
         // Pause Action.SEIZE on COLLATERAL to prevent seizing it.
-        // If we want to pause liquidating vTokenBorrowed, we should pause
+        // If we want to pause liquidating leTokenBorrowed, we should pause
         // Action.LIQUIDATE on it
-        _checkActionPauseState(vTokenCollateral, Action.SEIZE);
+        _checkActionPauseState(leTokenCollateral, Action.SEIZE);
 
-        Market storage market = markets[vTokenCollateral];
+        Market storage market = markets[leTokenCollateral];
 
         if (!market.isListed) {
-            revert MarketNotListed(vTokenCollateral);
+            revert MarketNotListed(leTokenCollateral);
         }
 
         if (seizerContract == address(this)) {
             // If Comptroller is the seizer, just check if collateral's comptroller
             // is equal to the current address
-            if (address(VToken(vTokenCollateral).comptroller()) != address(this)) {
+            if (address(LeToken(leTokenCollateral).comptroller()) != address(this)) {
                 revert ComptrollerMismatch();
             }
         } else {
@@ -685,13 +685,13 @@ contract Comptroller is
             if (!markets[seizerContract].isListed) {
                 revert MarketNotListed(seizerContract);
             }
-            if (VToken(vTokenCollateral).comptroller() != VToken(seizerContract).comptroller()) {
+            if (LeToken(leTokenCollateral).comptroller() != LeToken(seizerContract).comptroller()) {
                 revert ComptrollerMismatch();
             }
         }
 
         if (!market.accountMembership[borrower]) {
-            revert MarketNotCollateral(vTokenCollateral, borrower);
+            revert MarketNotCollateral(leTokenCollateral, borrower);
         }
 
         // Keep the flywheel moving
@@ -699,40 +699,40 @@ contract Comptroller is
 
         for (uint256 i; i < rewardDistributorsCount; ++i) {
             RewardsDistributor rewardsDistributor = rewardsDistributors[i];
-            rewardsDistributor.updateRewardTokenSupplyIndex(vTokenCollateral);
-            rewardsDistributor.distributeSupplierRewardToken(vTokenCollateral, borrower);
-            rewardsDistributor.distributeSupplierRewardToken(vTokenCollateral, liquidator);
+            rewardsDistributor.updateRewardTokenSupplyIndex(leTokenCollateral);
+            rewardsDistributor.distributeSupplierRewardToken(leTokenCollateral, borrower);
+            rewardsDistributor.distributeSupplierRewardToken(leTokenCollateral, liquidator);
         }
     }
 
     /**
      * @notice Checks if the account should be allowed to transfer tokens in the given market
-     * @param vToken The market to verify the transfer against
+     * @param leToken The market to verify the transfer against
      * @param src The account which sources the tokens
      * @param dst The account which receives the tokens
-     * @param transferTokens The number of vTokens to transfer
+     * @param transferTokens The number of leTokens to transfer
      * @custom:error ActionPaused error is thrown if withdrawals are paused in this market
      * @custom:error MarketNotListed error is thrown when the market is not listed
      * @custom:error InsufficientLiquidity error is thrown if the withdrawal would lead to user's insolvency
-     * @custom:error SnapshotError is thrown if some vToken fails to return the account's supply and borrows
+     * @custom:error SnapshotError is thrown if some leToken fails to return the account's supply and borrows
      * @custom:error PriceError is thrown if the oracle returns an incorrect price for some asset
      * @custom:access Not restricted
      */
-    function preTransferHook(address vToken, address src, address dst, uint256 transferTokens) external override {
-        _checkActionPauseState(vToken, Action.TRANSFER);
+    function preTransferHook(address leToken, address src, address dst, uint256 transferTokens) external override {
+        _checkActionPauseState(leToken, Action.TRANSFER);
 
         // Currently the only consideration is whether or not
         //  the src is allowed to redeem this many tokens
-        _checkRedeemAllowed(vToken, src, transferTokens);
+        _checkRedeemAllowed(leToken, src, transferTokens);
 
         // Keep the flywheel moving
         uint256 rewardDistributorsCount = rewardsDistributors.length;
 
         for (uint256 i; i < rewardDistributorsCount; ++i) {
             RewardsDistributor rewardsDistributor = rewardsDistributors[i];
-            rewardsDistributor.updateRewardTokenSupplyIndex(vToken);
-            rewardsDistributor.distributeSupplierRewardToken(vToken, src);
-            rewardsDistributor.distributeSupplierRewardToken(vToken, dst);
+            rewardsDistributor.updateRewardTokenSupplyIndex(leToken);
+            rewardsDistributor.distributeSupplierRewardToken(leToken, src);
+            rewardsDistributor.distributeSupplierRewardToken(leToken, dst);
         }
     }
 
@@ -745,12 +745,12 @@ contract Comptroller is
      *   collateral / (borrows * liquidationIncentive).
      * @param user account to heal
      * @custom:error CollateralExceedsThreshold error is thrown when the collateral is too big for healing
-     * @custom:error SnapshotError is thrown if some vToken fails to return the account's supply and borrows
+     * @custom:error SnapshotError is thrown if some leToken fails to return the account's supply and borrows
      * @custom:error PriceError is thrown if the oracle returns an incorrect price for some asset
      * @custom:access Not restricted
      */
     function healAccount(address user) external {
-        VToken[] memory userAssets = accountAssets[user];
+        LeToken[] memory userAssets = accountAssets[user];
         uint256 userAssetsCount = userAssets.length;
 
         address liquidator = msg.sender;
@@ -786,7 +786,7 @@ contract Comptroller is
         }
 
         for (uint256 i; i < userAssetsCount; ++i) {
-            VToken market = userAssets[i];
+            LeToken market = userAssets[i];
 
             (uint256 tokens, uint256 borrowBalance, ) = _safeGetAccountSnapshot(market, user);
             uint256 repaymentAmount = mul_ScalarTruncate(percentage, borrowBalance);
@@ -811,7 +811,7 @@ contract Comptroller is
      * @param orders an array of liquidation orders
      * @custom:error CollateralExceedsThreshold error is thrown when the collateral is too big for a batch liquidation
      * @custom:error InsufficientCollateral error is thrown when there is not enough collateral to cover the debt
-     * @custom:error SnapshotError is thrown if some vToken fails to return the account's supply and borrows
+     * @custom:error SnapshotError is thrown if some leToken fails to return the account's supply and borrows
      * @custom:error PriceError is thrown if the oracle returns an incorrect price for some asset
      * @custom:access Not restricted
      */
@@ -821,7 +821,7 @@ contract Comptroller is
         AccountLiquiditySnapshot memory snapshot = _getCurrentLiquiditySnapshot(borrower, _getLiquidationThreshold);
 
         if (snapshot.totalCollateral > minLiquidatableCollateral) {
-            // You should use the regular vToken.liquidateBorrow(...) call
+            // You should use the regular leToken.liquidateBorrow(...) call
             revert CollateralExceedsThreshold(minLiquidatableCollateral, snapshot.totalCollateral);
         }
 
@@ -844,24 +844,24 @@ contract Comptroller is
         _ensureMaxLoops(ordersCount / 2);
 
         for (uint256 i; i < ordersCount; ++i) {
-            if (!markets[address(orders[i].vTokenBorrowed)].isListed) {
-                revert MarketNotListed(address(orders[i].vTokenBorrowed));
+            if (!markets[address(orders[i].leTokenBorrowed)].isListed) {
+                revert MarketNotListed(address(orders[i].leTokenBorrowed));
             }
-            if (!markets[address(orders[i].vTokenCollateral)].isListed) {
-                revert MarketNotListed(address(orders[i].vTokenCollateral));
+            if (!markets[address(orders[i].leTokenCollateral)].isListed) {
+                revert MarketNotListed(address(orders[i].leTokenCollateral));
             }
 
             LiquidationOrder calldata order = orders[i];
-            order.vTokenBorrowed.forceLiquidateBorrow(
+            order.leTokenBorrowed.forceLiquidateBorrow(
                 msg.sender,
                 borrower,
                 order.repayAmount,
-                order.vTokenCollateral,
+                order.leTokenCollateral,
                 true
             );
         }
 
-        VToken[] memory borrowMarkets = accountAssets[borrower];
+        LeToken[] memory borrowMarkets = accountAssets[borrower];
         uint256 marketsCount = borrowMarkets.length;
 
         for (uint256 i; i < marketsCount; ++i) {
@@ -889,7 +889,7 @@ contract Comptroller is
     /**
      * @notice Sets the collateralFactor for a market
      * @dev This function is restricted by the AccessControlManager
-     * @param vToken The market to set the factor on
+     * @param leToken The market to set the factor on
      * @param newCollateralFactorMantissa The new collateral factor, scaled by 1e18
      * @param newLiquidationThresholdMantissa The new liquidation threshold, scaled by 1e18
      * @custom:event Emits NewCollateralFactor when collateral factor is updated
@@ -901,16 +901,16 @@ contract Comptroller is
      * @custom:access Controlled by AccessControlManager
      */
     function setCollateralFactor(
-        VToken vToken,
+        LeToken leToken,
         uint256 newCollateralFactorMantissa,
         uint256 newLiquidationThresholdMantissa
     ) external {
         _checkAccessAllowed("setCollateralFactor(address,uint256,uint256)");
 
         // Verify market is listed
-        Market storage market = markets[address(vToken)];
+        Market storage market = markets[address(leToken)];
         if (!market.isListed) {
-            revert MarketNotListed(address(vToken));
+            revert MarketNotListed(address(leToken));
         }
 
         // Check collateral factor <= 0.9
@@ -929,20 +929,20 @@ contract Comptroller is
         }
 
         // If collateral factor != 0, fail if price == 0
-        if (newCollateralFactorMantissa != 0 && oracle.getUnderlyingPrice(address(vToken)) == 0) {
-            revert PriceError(address(vToken));
+        if (newCollateralFactorMantissa != 0 && oracle.getUnderlyingPrice(address(leToken)) == 0) {
+            revert PriceError(address(leToken));
         }
 
         uint256 oldCollateralFactorMantissa = market.collateralFactorMantissa;
         if (newCollateralFactorMantissa != oldCollateralFactorMantissa) {
             market.collateralFactorMantissa = newCollateralFactorMantissa;
-            emit NewCollateralFactor(vToken, oldCollateralFactorMantissa, newCollateralFactorMantissa);
+            emit NewCollateralFactor(leToken, oldCollateralFactorMantissa, newCollateralFactorMantissa);
         }
 
         uint256 oldLiquidationThresholdMantissa = market.liquidationThresholdMantissa;
         if (newLiquidationThresholdMantissa != oldLiquidationThresholdMantissa) {
             market.liquidationThresholdMantissa = newLiquidationThresholdMantissa;
-            emit NewLiquidationThreshold(vToken, oldLiquidationThresholdMantissa, newLiquidationThresholdMantissa);
+            emit NewLiquidationThreshold(leToken, oldLiquidationThresholdMantissa, newLiquidationThresholdMantissa);
         }
     }
 
@@ -971,49 +971,49 @@ contract Comptroller is
     /**
      * @notice Add the market to the markets mapping and set it as listed
      * @dev Only callable by the PoolRegistry
-     * @param vToken The address of the market (token) to list
+     * @param leToken The address of the market (token) to list
      * @custom:error MarketAlreadyListed is thrown if the market is already listed in this pool
      * @custom:access Only PoolRegistry
      */
-    function supportMarket(VToken vToken) external {
+    function supportMarket(LeToken leToken) external {
         _checkSenderIs(poolRegistry);
 
-        if (markets[address(vToken)].isListed) {
-            revert MarketAlreadyListed(address(vToken));
+        if (markets[address(leToken)].isListed) {
+            revert MarketAlreadyListed(address(leToken));
         }
 
-        require(vToken.isVToken(), "Comptroller: Invalid vToken"); // Sanity check to make sure its really a VToken
+        require(leToken.isLeToken(), "Comptroller: Invalid leToken"); // Sanity check to make sure its really a LeToken
 
-        Market storage newMarket = markets[address(vToken)];
+        Market storage newMarket = markets[address(leToken)];
         newMarket.isListed = true;
         newMarket.collateralFactorMantissa = 0;
         newMarket.liquidationThresholdMantissa = 0;
 
-        _addMarket(address(vToken));
+        _addMarket(address(leToken));
 
         uint256 rewardDistributorsCount = rewardsDistributors.length;
 
         for (uint256 i; i < rewardDistributorsCount; ++i) {
-            rewardsDistributors[i].initializeMarket(address(vToken));
+            rewardsDistributors[i].initializeMarket(address(leToken));
         }
 
-        emit MarketSupported(vToken);
+        emit MarketSupported(leToken);
     }
 
     /**
-     * @notice Set the given borrow caps for the given vToken markets. Borrowing that brings total borrows to or above borrow cap will revert.
+     * @notice Set the given borrow caps for the given leToken markets. Borrowing that brings total borrows to or above borrow cap will revert.
      * @dev This function is restricted by the AccessControlManager
      * @dev A borrow cap of type(uint256).max corresponds to unlimited borrowing.
      * @dev Borrow caps smaller than the current total borrows are accepted. This way, new borrows will not be allowed
             until the total borrows amount goes below the new borrow cap
-     * @param vTokens The addresses of the markets (tokens) to change the borrow caps for
+     * @param leTokens The addresses of the markets (tokens) to change the borrow caps for
      * @param newBorrowCaps The new borrow cap values in underlying to be set. A value of type(uint256).max corresponds to unlimited borrowing.
      * @custom:access Controlled by AccessControlManager
      */
-    function setMarketBorrowCaps(VToken[] calldata vTokens, uint256[] calldata newBorrowCaps) external {
+    function setMarketBorrowCaps(LeToken[] calldata leTokens, uint256[] calldata newBorrowCaps) external {
         _checkAccessAllowed("setMarketBorrowCaps(address[],uint256[])");
 
-        uint256 numMarkets = vTokens.length;
+        uint256 numMarkets = leTokens.length;
         uint256 numBorrowCaps = newBorrowCaps.length;
 
         require(numMarkets != 0 && numMarkets == numBorrowCaps, "invalid input");
@@ -1021,33 +1021,33 @@ contract Comptroller is
         _ensureMaxLoops(numMarkets);
 
         for (uint256 i; i < numMarkets; ++i) {
-            borrowCaps[address(vTokens[i])] = newBorrowCaps[i];
-            emit NewBorrowCap(vTokens[i], newBorrowCaps[i]);
+            borrowCaps[address(leTokens[i])] = newBorrowCaps[i];
+            emit NewBorrowCap(leTokens[i], newBorrowCaps[i]);
         }
     }
 
     /**
-     * @notice Set the given supply caps for the given vToken markets. Supply that brings total Supply to or above supply cap will revert.
+     * @notice Set the given supply caps for the given leToken markets. Supply that brings total Supply to or above supply cap will revert.
      * @dev This function is restricted by the AccessControlManager
      * @dev A supply cap of type(uint256).max corresponds to unlimited supply.
      * @dev Supply caps smaller than the current total supplies are accepted. This way, new supplies will not be allowed
             until the total supplies amount goes below the new supply cap
-     * @param vTokens The addresses of the markets (tokens) to change the supply caps for
+     * @param leTokens The addresses of the markets (tokens) to change the supply caps for
      * @param newSupplyCaps The new supply cap values in underlying to be set. A value of type(uint256).max corresponds to unlimited supply.
      * @custom:access Controlled by AccessControlManager
      */
-    function setMarketSupplyCaps(VToken[] calldata vTokens, uint256[] calldata newSupplyCaps) external {
+    function setMarketSupplyCaps(LeToken[] calldata leTokens, uint256[] calldata newSupplyCaps) external {
         _checkAccessAllowed("setMarketSupplyCaps(address[],uint256[])");
-        uint256 vTokensCount = vTokens.length;
+        uint256 leTokensCount = leTokens.length;
 
-        require(vTokensCount != 0, "invalid number of markets");
-        require(vTokensCount == newSupplyCaps.length, "invalid number of markets");
+        require(leTokensCount != 0, "invalid number of markets");
+        require(leTokensCount == newSupplyCaps.length, "invalid number of markets");
 
-        _ensureMaxLoops(vTokensCount);
+        _ensureMaxLoops(leTokensCount);
 
-        for (uint256 i; i < vTokensCount; ++i) {
-            supplyCaps[address(vTokens[i])] = newSupplyCaps[i];
-            emit NewSupplyCap(vTokens[i], newSupplyCaps[i]);
+        for (uint256 i; i < leTokensCount; ++i) {
+            supplyCaps[address(leTokens[i])] = newSupplyCaps[i];
+            emit NewSupplyCap(leTokens[i], newSupplyCaps[i]);
         }
     }
 
@@ -1059,7 +1059,7 @@ contract Comptroller is
      * @param paused The new paused state (true=paused, false=unpaused)
      * @custom:access Controlled by AccessControlManager
      */
-    function setActionsPaused(VToken[] calldata marketsList, Action[] calldata actionsList, bool paused) external {
+    function setActionsPaused(LeToken[] calldata marketsList, Action[] calldata actionsList, bool paused) external {
         _checkAccessAllowed("setActionsPaused(address[],uint256[],bool)");
 
         uint256 marketsCount = marketsList.length;
@@ -1153,26 +1153,26 @@ contract Comptroller is
     /**
      * @notice Enables forced liquidations for a market. If forced liquidation is enabled,
      * borrows in the market may be liquidated regardless of the account liquidity
-     * @param vTokenBorrowed Borrowed vToken
+     * @param leTokenBorrowed Borrowed leToken
      * @param enable Whether to enable forced liquidations
      */
-    function setForcedLiquidation(address vTokenBorrowed, bool enable) external {
+    function setForcedLiquidation(address leTokenBorrowed, bool enable) external {
         _checkAccessAllowed("setForcedLiquidation(address,bool)");
-        ensureNonzeroAddress(vTokenBorrowed);
+        ensureNonzeroAddress(leTokenBorrowed);
 
-        if (!markets[vTokenBorrowed].isListed) {
-            revert MarketNotListed(vTokenBorrowed);
+        if (!markets[leTokenBorrowed].isListed) {
+            revert MarketNotListed(leTokenBorrowed);
         }
 
-        isForcedLiquidationEnabled[vTokenBorrowed] = enable;
-        emit IsForcedLiquidationEnabledUpdated(vTokenBorrowed, enable);
+        isForcedLiquidationEnabled[leTokenBorrowed] = enable;
+        emit IsForcedLiquidationEnabledUpdated(leTokenBorrowed, enable);
     }
 
     /**
      * @notice Determine the current account liquidity with respect to liquidation threshold requirements
-     * @dev The interface of this function is intentionally kept compatible with Compound and Venus Core
+     * @dev The interface of this function is intentionally kept compatible with Compound and LendLand Core
      * @param account The account get liquidity for
-     * @return error Always NO_ERROR for compatibility with Venus core tooling
+     * @return error Always NO_ERROR for compatibility with LendLand core tooling
      * @return liquidity Account liquidity in excess of liquidation threshold requirements,
      * @return shortfall Account shortfall below liquidation threshold requirements
      */
@@ -1185,9 +1185,9 @@ contract Comptroller is
 
     /**
      * @notice Determine the current account liquidity with respect to collateral requirements
-     * @dev The interface of this function is intentionally kept compatible with Compound and Venus Core
+     * @dev The interface of this function is intentionally kept compatible with Compound and LendLand Core
      * @param account The account get liquidity for
-     * @return error Always NO_ERROR for compatibility with Venus core tooling
+     * @return error Always NO_ERROR for compatibility with LendLand core tooling
      * @return liquidity Account liquidity in excess of collateral requirements,
      * @return shortfall Account shortfall below collateral requirements
      */
@@ -1200,24 +1200,24 @@ contract Comptroller is
 
     /**
      * @notice Determine what the account liquidity would be if the given amounts were redeemed/borrowed
-     * @dev The interface of this function is intentionally kept compatible with Compound and Venus Core
-     * @param vTokenModify The market to hypothetically redeem/borrow in
+     * @dev The interface of this function is intentionally kept compatible with Compound and LendLand Core
+     * @param leTokenModify The market to hypothetically redeem/borrow in
      * @param account The account to determine liquidity for
      * @param redeemTokens The number of tokens to hypothetically redeem
      * @param borrowAmount The amount of underlying to hypothetically borrow
-     * @return error Always NO_ERROR for compatibility with Venus core tooling
+     * @return error Always NO_ERROR for compatibility with LendLand core tooling
      * @return liquidity Hypothetical account liquidity in excess of collateral requirements,
      * @return shortfall Hypothetical account shortfall below collateral requirements
      */
     function getHypotheticalAccountLiquidity(
         address account,
-        address vTokenModify,
+        address leTokenModify,
         uint256 redeemTokens,
         uint256 borrowAmount
     ) external view returns (uint256 error, uint256 liquidity, uint256 shortfall) {
         AccountLiquiditySnapshot memory snapshot = _getHypotheticalLiquiditySnapshot(
             account,
-            VToken(vTokenModify),
+            LeToken(leTokenModify),
             redeemTokens,
             borrowAmount,
             _getCollateralFactor
@@ -1230,17 +1230,17 @@ contract Comptroller is
      * @dev The automatic getter may be used to access an individual market.
      * @return markets The list of market addresses
      */
-    function getAllMarkets() external view override returns (VToken[] memory) {
+    function getAllMarkets() external view override returns (LeToken[] memory) {
         return allMarkets;
     }
 
     /**
      * @notice Check if a market is marked as listed (active)
-     * @param vToken vToken Address for the market to check
+     * @param leToken leToken Address for the market to check
      * @return listed True if listed otherwise false
      */
-    function isMarketListed(VToken vToken) external view returns (bool) {
-        return markets[address(vToken)].isListed;
+    function isMarketListed(LeToken leToken) external view returns (bool) {
+        return markets[address(leToken)].isListed;
     }
 
     /*** Assets You Are In ***/
@@ -1250,8 +1250,8 @@ contract Comptroller is
      * @param account The address of the account to pull assets for
      * @return A list with the assets the account has entered
      */
-    function getAssetsIn(address account) external view returns (VToken[] memory) {
-        VToken[] memory assetsIn = accountAssets[account];
+    function getAssetsIn(address account) external view returns (LeToken[] memory) {
+        LeToken[] memory assetsIn = accountAssets[account];
 
         return assetsIn;
     }
@@ -1259,31 +1259,31 @@ contract Comptroller is
     /**
      * @notice Returns whether the given account is entered in a given market
      * @param account The address of the account to check
-     * @param vToken The vToken to check
+     * @param leToken The leToken to check
      * @return True if the account is in the market specified, otherwise false.
      */
-    function checkMembership(address account, VToken vToken) external view returns (bool) {
-        return markets[address(vToken)].accountMembership[account];
+    function checkMembership(address account, LeToken leToken) external view returns (bool) {
+        return markets[address(leToken)].accountMembership[account];
     }
 
     /**
      * @notice Calculate number of tokens of collateral asset to seize given an underlying amount
-     * @dev Used in liquidation (called in vToken.liquidateBorrowFresh)
-     * @param vTokenBorrowed The address of the borrowed vToken
-     * @param vTokenCollateral The address of the collateral vToken
-     * @param actualRepayAmount The amount of vTokenBorrowed underlying to convert into vTokenCollateral tokens
-     * @return error Always NO_ERROR for compatibility with Venus core tooling
-     * @return tokensToSeize Number of vTokenCollateral tokens to be seized in a liquidation
+     * @dev Used in liquidation (called in leToken.liquidateBorrowFresh)
+     * @param leTokenBorrowed The address of the borrowed leToken
+     * @param leTokenCollateral The address of the collateral leToken
+     * @param actualRepayAmount The amount of leTokenBorrowed underlying to convert into leTokenCollateral tokens
+     * @return error Always NO_ERROR for compatibility with LendLand core tooling
+     * @return tokensToSeize Number of leTokenCollateral tokens to be seized in a liquidation
      * @custom:error PriceError if the oracle returns an invalid price
      */
     function liquidateCalculateSeizeTokens(
-        address vTokenBorrowed,
-        address vTokenCollateral,
+        address leTokenBorrowed,
+        address leTokenCollateral,
         uint256 actualRepayAmount
     ) external view override returns (uint256 error, uint256 tokensToSeize) {
         /* Read oracle prices for borrowed and collateral markets */
-        uint256 priceBorrowedMantissa = _safeGetUnderlyingPrice(VToken(vTokenBorrowed));
-        uint256 priceCollateralMantissa = _safeGetUnderlyingPrice(VToken(vTokenCollateral));
+        uint256 priceBorrowedMantissa = _safeGetUnderlyingPrice(LeToken(leTokenBorrowed));
+        uint256 priceCollateralMantissa = _safeGetUnderlyingPrice(LeToken(leTokenCollateral));
 
         /*
          * Get the exchange rate and calculate the number of collateral tokens to seize:
@@ -1291,7 +1291,7 @@ contract Comptroller is
          *  seizeTokens = seizeAmount / exchangeRate
          *   = actualRepayAmount * (liquidationIncentive * priceBorrowed) / (priceCollateral * exchangeRate)
          */
-        uint256 exchangeRateMantissa = VToken(vTokenCollateral).exchangeRateStored(); // Note: reverts on error
+        uint256 exchangeRateMantissa = LeToken(leTokenCollateral).exchangeRateStored(); // Note: reverts on error
         uint256 seizeTokens;
         Exp memory numerator;
         Exp memory denominator;
@@ -1307,11 +1307,11 @@ contract Comptroller is
     }
 
     /**
-     * @notice Returns reward speed given a vToken
-     * @param vToken The vToken to get the reward speeds for
+     * @notice Returns reward speed given a leToken
+     * @param leToken The leToken to get the reward speeds for
      * @return rewardSpeeds Array of total supply and borrow speeds and reward token for all reward distributors
      */
-    function getRewardsByMarket(address vToken) external view returns (RewardSpeeds[] memory rewardSpeeds) {
+    function getRewardsByMarket(address leToken) external view returns (RewardSpeeds[] memory rewardSpeeds) {
         uint256 rewardsDistributorsLength = rewardsDistributors.length;
         rewardSpeeds = new RewardSpeeds[](rewardsDistributorsLength);
         for (uint256 i; i < rewardsDistributorsLength; ++i) {
@@ -1319,8 +1319,8 @@ contract Comptroller is
             address rewardToken = address(rewardsDistributor.rewardToken());
             rewardSpeeds[i] = RewardSpeeds({
                 rewardToken: rewardToken,
-                supplySpeed: rewardsDistributor.rewardTokenSupplySpeeds(vToken),
-                borrowSpeed: rewardsDistributor.rewardTokenBorrowSpeeds(vToken)
+                supplySpeed: rewardsDistributor.rewardTokenSupplySpeeds(leToken),
+                borrowSpeed: rewardsDistributor.rewardTokenBorrowSpeeds(leToken)
             });
         }
         return rewardSpeeds;
@@ -1347,19 +1347,19 @@ contract Comptroller is
      * @param account Address of the account to get associated tokens with
      */
     function updatePrices(address account) public {
-        VToken[] memory vTokens = accountAssets[account];
-        uint256 vTokensCount = vTokens.length;
+        LeToken[] memory leTokens = accountAssets[account];
+        uint256 leTokensCount = leTokens.length;
 
         ResilientOracleInterface oracle_ = oracle;
 
-        for (uint256 i; i < vTokensCount; ++i) {
-            oracle_.updatePrice(address(vTokens[i]));
+        for (uint256 i; i < leTokensCount; ++i) {
+            oracle_.updatePrice(address(leTokens[i]));
         }
     }
 
     /**
      * @notice Checks if a certain action is paused on a market
-     * @param market vToken address
+     * @param market leToken address
      * @param action Action to check
      * @return paused True if the action is paused otherwise false
      */
@@ -1369,15 +1369,15 @@ contract Comptroller is
 
     /**
      * @notice Add the market to the borrower's "assets in" for liquidity calculations
-     * @param vToken The market to enter
+     * @param leToken The market to enter
      * @param borrower The address of the account to modify
      */
-    function _addToMarket(VToken vToken, address borrower) internal {
-        _checkActionPauseState(address(vToken), Action.ENTER_MARKET);
-        Market storage marketToJoin = markets[address(vToken)];
+    function _addToMarket(LeToken leToken, address borrower) internal {
+        _checkActionPauseState(address(leToken), Action.ENTER_MARKET);
+        Market storage marketToJoin = markets[address(leToken)];
 
         if (!marketToJoin.isListed) {
-            revert MarketNotListed(address(vToken));
+            revert MarketNotListed(address(leToken));
         }
 
         if (marketToJoin.accountMembership[borrower]) {
@@ -1391,25 +1391,25 @@ contract Comptroller is
         //  that is, only when we need to perform liquidity checks
         //  and not whenever we want to check if an account is in a particular market
         marketToJoin.accountMembership[borrower] = true;
-        accountAssets[borrower].push(vToken);
+        accountAssets[borrower].push(leToken);
 
-        emit MarketEntered(vToken, borrower);
+        emit MarketEntered(leToken, borrower);
     }
 
     /**
      * @notice Internal function to validate that a market hasn't already been added
      * and if it hasn't adds it
-     * @param vToken The market to support
+     * @param leToken The market to support
      */
-    function _addMarket(address vToken) internal {
+    function _addMarket(address leToken) internal {
         uint256 marketsCount = allMarkets.length;
 
         for (uint256 i; i < marketsCount; ++i) {
-            if (allMarkets[i] == VToken(vToken)) {
-                revert MarketAlreadyListed(vToken);
+            if (allMarkets[i] == LeToken(leToken)) {
+                revert MarketAlreadyListed(leToken);
             }
         }
-        allMarkets.push(VToken(vToken));
+        allMarkets.push(LeToken(leToken));
         marketsCount = allMarkets.length;
         _ensureMaxLoops(marketsCount);
     }
@@ -1423,20 +1423,20 @@ contract Comptroller is
     function _setActionPaused(address market, Action action, bool paused) internal {
         require(markets[market].isListed, "cannot pause a market that is not listed");
         _actionPaused[market][action] = paused;
-        emit ActionPausedMarket(VToken(market), action, paused);
+        emit ActionPausedMarket(LeToken(market), action, paused);
     }
 
     /**
-     * @dev Internal function to check that vTokens can be safely redeemed for the underlying asset.
-     * @param vToken Address of the vTokens to redeem
+     * @dev Internal function to check that leTokens can be safely redeemed for the underlying asset.
+     * @param leToken Address of the leTokens to redeem
      * @param redeemer Account redeeming the tokens
      * @param redeemTokens The number of tokens to redeem
      */
-    function _checkRedeemAllowed(address vToken, address redeemer, uint256 redeemTokens) internal {
-        Market storage market = markets[vToken];
+    function _checkRedeemAllowed(address leToken, address redeemer, uint256 redeemTokens) internal {
+        Market storage market = markets[leToken];
 
         if (!market.isListed) {
-            revert MarketNotListed(address(vToken));
+            revert MarketNotListed(address(leToken));
         }
 
         /* If the redeemer is not 'in' the market, then we can bypass the liquidity check */
@@ -1450,7 +1450,7 @@ contract Comptroller is
         /* Otherwise, perform a hypothetical liquidity check to guard against shortfall */
         AccountLiquiditySnapshot memory snapshot = _getHypotheticalLiquiditySnapshot(
             redeemer,
-            VToken(vToken),
+            LeToken(leToken),
             redeemTokens,
             0,
             _getCollateralFactor
@@ -1464,46 +1464,46 @@ contract Comptroller is
      * @notice Get the total collateral, weighted collateral, borrow balance, liquidity, shortfall
      * @param account The account to get the snapshot for
      * @param weight The function to compute the weight of the collateral – either collateral factor or
-     *  liquidation threshold. Accepts the address of the vToken and returns the weight as Exp.
-     * @dev Note that we calculate the exchangeRateStored for each collateral vToken using stored data,
+     *  liquidation threshold. Accepts the address of the leToken and returns the weight as Exp.
+     * @dev Note that we calculate the exchangeRateStored for each collateral leToken using stored data,
      *  without calculating accumulated interest.
      * @return snapshot Account liquidity snapshot
      */
     function _getCurrentLiquiditySnapshot(
         address account,
-        function(VToken) internal view returns (Exp memory) weight
+        function(LeToken) internal view returns (Exp memory) weight
     ) internal view returns (AccountLiquiditySnapshot memory snapshot) {
-        return _getHypotheticalLiquiditySnapshot(account, VToken(address(0)), 0, 0, weight);
+        return _getHypotheticalLiquiditySnapshot(account, LeToken(address(0)), 0, 0, weight);
     }
 
     /**
      * @notice Determine what the supply/borrow balances would be if the given amounts were redeemed/borrowed
-     * @param vTokenModify The market to hypothetically redeem/borrow in
+     * @param leTokenModify The market to hypothetically redeem/borrow in
      * @param account The account to determine liquidity for
      * @param redeemTokens The number of tokens to hypothetically redeem
      * @param borrowAmount The amount of underlying to hypothetically borrow
      * @param weight The function to compute the weight of the collateral – either collateral factor or
-         liquidation threshold. Accepts the address of the VToken and returns the weight
-     * @dev Note that we calculate the exchangeRateStored for each collateral vToken using stored data,
+         liquidation threshold. Accepts the address of the LeToken and returns the weight
+     * @dev Note that we calculate the exchangeRateStored for each collateral leToken using stored data,
      *  without calculating accumulated interest.
      * @return snapshot Account liquidity snapshot
      */
     function _getHypotheticalLiquiditySnapshot(
         address account,
-        VToken vTokenModify,
+        LeToken leTokenModify,
         uint256 redeemTokens,
         uint256 borrowAmount,
-        function(VToken) internal view returns (Exp memory) weight
+        function(LeToken) internal view returns (Exp memory) weight
     ) internal view returns (AccountLiquiditySnapshot memory snapshot) {
         // For each asset the account is in
-        VToken[] memory assets = accountAssets[account];
+        LeToken[] memory assets = accountAssets[account];
         uint256 assetsCount = assets.length;
 
         for (uint256 i; i < assetsCount; ++i) {
-            VToken asset = assets[i];
+            LeToken asset = assets[i];
 
-            // Read the balances and exchange rate from the vToken
-            (uint256 vTokenBalance, uint256 borrowBalance, uint256 exchangeRateMantissa) = _safeGetAccountSnapshot(
+            // Read the balances and exchange rate from the leToken
+            (uint256 leTokenBalance, uint256 borrowBalance, uint256 exchangeRateMantissa) = _safeGetAccountSnapshot(
                 asset,
                 account
             );
@@ -1511,28 +1511,28 @@ contract Comptroller is
             // Get the normalized price of the asset
             Exp memory oraclePrice = Exp({ mantissa: _safeGetUnderlyingPrice(asset) });
 
-            // Pre-compute conversion factors from vTokens -> usd
-            Exp memory vTokenPrice = mul_(Exp({ mantissa: exchangeRateMantissa }), oraclePrice);
-            Exp memory weightedVTokenPrice = mul_(weight(asset), vTokenPrice);
+            // Pre-compute conversion factors from leTokens -> usd
+            Exp memory leTokenPrice = mul_(Exp({ mantissa: exchangeRateMantissa }), oraclePrice);
+            Exp memory weightedLeTokenPrice = mul_(weight(asset), leTokenPrice);
 
-            // weightedCollateral += weightedVTokenPrice * vTokenBalance
+            // weightedCollateral += weightedLeTokenPrice * leTokenBalance
             snapshot.weightedCollateral = mul_ScalarTruncateAddUInt(
-                weightedVTokenPrice,
-                vTokenBalance,
+                weightedLeTokenPrice,
+                leTokenBalance,
                 snapshot.weightedCollateral
             );
 
-            // totalCollateral += vTokenPrice * vTokenBalance
-            snapshot.totalCollateral = mul_ScalarTruncateAddUInt(vTokenPrice, vTokenBalance, snapshot.totalCollateral);
+            // totalCollateral += leTokenPrice * leTokenBalance
+            snapshot.totalCollateral = mul_ScalarTruncateAddUInt(leTokenPrice, leTokenBalance, snapshot.totalCollateral);
 
             // borrows += oraclePrice * borrowBalance
             snapshot.borrows = mul_ScalarTruncateAddUInt(oraclePrice, borrowBalance, snapshot.borrows);
 
-            // Calculate effects of interacting with vTokenModify
-            if (asset == vTokenModify) {
+            // Calculate effects of interacting with leTokenModify
+            if (asset == leTokenModify) {
                 // redeem effect
                 // effects += tokensToDenom * redeemTokens
-                snapshot.effects = mul_ScalarTruncateAddUInt(weightedVTokenPrice, redeemTokens, snapshot.effects);
+                snapshot.effects = mul_ScalarTruncateAddUInt(weightedLeTokenPrice, redeemTokens, snapshot.effects);
 
                 // borrow effect
                 // effects += oraclePrice * borrowAmount
@@ -1560,7 +1560,7 @@ contract Comptroller is
      * @param asset Address for asset to query price
      * @return Underlying price
      */
-    function _safeGetUnderlyingPrice(VToken asset) internal view returns (uint256) {
+    function _safeGetUnderlyingPrice(LeToken asset) internal view returns (uint256) {
         uint256 oraclePriceMantissa = oracle.getUnderlyingPrice(address(asset));
         if (oraclePriceMantissa == 0) {
             revert PriceError(address(asset));
@@ -1573,7 +1573,7 @@ contract Comptroller is
      * @param asset Address for asset
      * @return Collateral factor as exponential
      */
-    function _getCollateralFactor(VToken asset) internal view returns (Exp memory) {
+    function _getCollateralFactor(LeToken asset) internal view returns (Exp memory) {
         return Exp({ mantissa: markets[address(asset)].collateralFactorMantissa });
     }
 
@@ -1582,28 +1582,28 @@ contract Comptroller is
      * @param asset Address for asset to liquidation threshold
      * @return Liquidation threshold as exponential
      */
-    function _getLiquidationThreshold(VToken asset) internal view returns (Exp memory) {
+    function _getLiquidationThreshold(LeToken asset) internal view returns (Exp memory) {
         return Exp({ mantissa: markets[address(asset)].liquidationThresholdMantissa });
     }
 
     /**
-     * @dev Returns supply and borrow balances of user in vToken, reverts on failure
-     * @param vToken Market to query
+     * @dev Returns supply and borrow balances of user in leToken, reverts on failure
+     * @param leToken Market to query
      * @param user Account address
-     * @return vTokenBalance Balance of vTokens, the same as vToken.balanceOf(user)
+     * @return leTokenBalance Balance of leTokens, the same as leToken.balanceOf(user)
      * @return borrowBalance Borrowed amount, including the interest
      * @return exchangeRateMantissa Stored exchange rate
      */
     function _safeGetAccountSnapshot(
-        VToken vToken,
+        LeToken leToken,
         address user
-    ) internal view returns (uint256 vTokenBalance, uint256 borrowBalance, uint256 exchangeRateMantissa) {
+    ) internal view returns (uint256 leTokenBalance, uint256 borrowBalance, uint256 exchangeRateMantissa) {
         uint256 err;
-        (err, vTokenBalance, borrowBalance, exchangeRateMantissa) = vToken.getAccountSnapshot(user);
+        (err, leTokenBalance, borrowBalance, exchangeRateMantissa) = leToken.getAccountSnapshot(user);
         if (err != 0) {
-            revert SnapshotError(address(vToken), user);
+            revert SnapshotError(address(leToken), user);
         }
-        return (vTokenBalance, borrowBalance, exchangeRateMantissa);
+        return (leTokenBalance, borrowBalance, exchangeRateMantissa);
     }
 
     /// @notice Reverts if the call is not from expectedSender

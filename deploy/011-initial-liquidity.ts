@@ -3,7 +3,7 @@ import { DeployFunction } from "hardhat-deploy/types";
 import { HardhatRuntimeEnvironment } from "hardhat/types";
 
 import { globalConfig, getTokenConfig } from "../helpers/deploymentConfig";
-import { getUnderlyingMock, getUnderlyingToken, getUnregisteredVTokens, toAddress } from "../helpers/deploymentUtils";
+import { getUnderlyingMock, getUnderlyingToken, getUnregisteredLeTokens, toAddress } from "../helpers/deploymentUtils";
 
 const sumAmounts = async (tokens: { symbol: string; amount: BigNumber }[]) => {
   const amounts: { [symbol: string]: BigNumber } = {};
@@ -16,16 +16,16 @@ const sumAmounts = async (tokens: { symbol: string; amount: BigNumber }[]) => {
 
 const faucetTokens = async (deploymentConfig: DeploymentConfig, hre: HardhatRuntimeEnvironment) => {
   const { poolConfig, tokensConfig } = deploymentConfig;
-  const unregisteredVTokens = await getUnregisteredVTokens(poolConfig, hre);
-  const vTokenConfigs = unregisteredVTokens.map((p: PoolConfig) => p.vtokens).flat();
-  const assetsToFaucet = vTokenConfigs
+  const unregisteredLeTokens = await getUnregisteredLeTokens(poolConfig, hre);
+  const leTokenConfigs = unregisteredLeTokens.map((p: PoolConfig) => p.letokens).flat();
+  const assetsToFaucet = leTokenConfigs
     .map((v: { asset: string }) => getTokenConfig(v.asset, tokensConfig))
     .filter((token: TokenConfig) => token.isMock || token.faucetInitialLiquidity)
     .map((token: TokenConfig) => token.symbol)
 
-  const vTokensToFaucet = vTokenConfigs.filter((v: { asset: string }) => assetsToFaucet.includes(v.asset));
+  const leTokensToFaucet = leTokenConfigs.filter((v: { asset: string }) => assetsToFaucet.includes(v.asset));
 
-  const amounts = vTokensToFaucet.map((token: VTokenConfig) => ({
+  const amounts = leTokensToFaucet.map((token: LeTokenConfig) => ({
     symbol: token.asset,
     amount: BigNumber.from(token.initialSupply),
   }))
@@ -45,10 +45,10 @@ const sendInitialLiquidityToTreasury = async (deploymentConfig: DeploymentConfig
   }
 
   const { poolConfig, tokensConfig, preconfiguredAddresses } = deploymentConfig;
-  const unregisteredVTokens = await getUnregisteredVTokens(poolConfig, hre);
-  const vTokenConfigs = unregisteredVTokens.map((p: PoolConfig) => p.vtokens).flat();
+  const unregisteredLeTokens = await getUnregisteredLeTokens(poolConfig, hre);
+  const leTokenConfigs = unregisteredLeTokens.map((p: PoolConfig) => p.letokens).flat();
 
-  const amounts = vTokenConfigs.map((token: VTokenConfig) => ({
+  const amounts = leTokenConfigs.map((token: LeTokenConfig) => ({
     symbol: token.asset,
     amount: BigNumber.from(token.initialSupply),
   }))

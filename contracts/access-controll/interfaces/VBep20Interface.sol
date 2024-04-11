@@ -5,7 +5,7 @@ import "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 
 interface VBep20Interface is IERC20Metadata {
     /**
-     * @notice Underlying asset for this VToken
+     * @notice Underlying asset for this LeToken
      */
     function underlying() external view returns (address);
 }

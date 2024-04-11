@@ -12,7 +12,7 @@ error InvalidFixedPoint();
 
 /**
  * @title FixedMath
- * @author Venus
+ * @author LendLand
  * @notice FixedMath library is used for complex mathematical operations
  */
 library FixedMath {

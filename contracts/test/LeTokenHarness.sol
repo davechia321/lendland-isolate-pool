@@ -3,10 +3,10 @@ pragma solidity ^0.8.10;
 
 import { AccessControlManager } from "../access-controll/AccessControlManager.sol";
 
-import { VToken } from "../VToken.sol";
+import { LeToken } from "../LeToken.sol";
 import { InterestRateModel } from "../InterestRateModel.sol";
 
-contract VTokenHarness is VToken {
+contract LeTokenHarness is LeToken {
     uint256 public blockNumber;
     uint256 public harnessExchangeRate;
     bool public harnessExchangeRateStored;
@@ -60,8 +60,8 @@ contract VTokenHarness is VToken {
         super._mintFresh(account, account, mintAmount);
     }
 
-    function harnessRedeemFresh(address payable account, uint256 vTokenAmount, uint256 underlyingAmount) external {
-        super._redeemFresh(account, account, vTokenAmount, underlyingAmount);
+    function harnessRedeemFresh(address payable account, uint256 leTokenAmount, uint256 underlyingAmount) external {
+        super._redeemFresh(account, account, leTokenAmount, underlyingAmount);
     }
 
     function harnessSetAccountBorrows(address account, uint256 principal, uint256 interestIndex) external {
@@ -84,10 +84,10 @@ contract VTokenHarness is VToken {
         address liquidator,
         address borrower,
         uint256 repayAmount,
-        VToken vTokenCollateral,
+        LeToken leTokenCollateral,
         bool skipLiquidityCheck
     ) external {
-        _liquidateBorrowFresh(liquidator, borrower, repayAmount, vTokenCollateral, skipLiquidityCheck);
+        _liquidateBorrowFresh(liquidator, borrower, repayAmount, leTokenCollateral, skipLiquidityCheck);
     }
 
     function harnessReduceReservesFresh(uint256 spreadAmount) external {

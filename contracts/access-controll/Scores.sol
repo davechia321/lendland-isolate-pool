@@ -9,7 +9,7 @@ using SafeCastUpgradeable for uint256;
 
 /**
  * @title Scores
- * @author Venus
+ * @author LendLand
  * @notice Scores library is used to calculate score of users
  */
 library Scores {

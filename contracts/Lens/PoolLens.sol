@@ -6,7 +6,7 @@ import { IERC20Metadata } from "@openzeppelin/contracts/token/ERC20/extensions/I
 import { ResilientOracleInterface } from "../access-controll/interfaces/OracleInterface.sol";
 
 import { ExponentialNoError } from "../ExponentialNoError.sol";
-import { VToken } from "../VToken.sol";
+import { LeToken } from "../LeToken.sol";
 import { Action, ComptrollerInterface, ComptrollerViewInterface } from "../ComptrollerInterface.sol";
 import { PoolRegistryInterface } from "../Pool/PoolRegistryInterface.sol";
 import { PoolRegistry } from "../Pool/PoolRegistry.sol";
@@ -14,16 +14,16 @@ import { RewardsDistributor } from "../Rewards/RewardsDistributor.sol";
 
 /**
  * @title PoolLens
- * @author Venus
+ * @author LendLand
  * @notice The `PoolLens` contract is designed to retrieve important information for each registered pool. A list of essential information
  * for all pools within the lending protocol can be acquired through the function `getAllPools()`. Additionally, the following records can be
  * looked up for specific pools and markets:
-- the vToken balance of a given user;
-- the pool data (oracle address, associated vToken, liquidation incentive, etc) of a pool via its associated comptroller address;
-- the vToken address in a pool for a given asset;
+- the leToken balance of a given user;
+- the pool data (oracle address, associated leToken, liquidation incentive, etc) of a pool via its associated comptroller address;
+- the leToken address in a pool for a given asset;
 - a list of all pools that support an asset;
-- the underlying asset price of a vToken;
-- the metadata (exchange/borrow/supply rate, total supply, collateral factor, etc) of any vToken.
+- the underlying asset price of a leToken;
+- the metadata (exchange/borrow/supply rate, total supply, collateral factor, etc) of any leToken.
  */
 contract PoolLens is ExponentialNoError {
     /**
@@ -42,14 +42,14 @@ contract PoolLens is ExponentialNoError {
         uint256 closeFactor;
         uint256 liquidationIncentive;
         uint256 minLiquidatableCollateral;
-        VTokenMetadata[] vTokens;
+        LeTokenMetadata[] leTokens;
     }
 
     /**
-     * @dev Struct for VToken.
+     * @dev Struct for LeToken.
      */
-    struct VTokenMetadata {
-        address vToken;
+    struct LeTokenMetadata {
+        address leToken;
         uint256 exchangeRateCurrent;
         uint256 supplyRatePerBlock;
         uint256 borrowRatePerBlock;
@@ -63,16 +63,16 @@ contract PoolLens is ExponentialNoError {
         bool isListed;
         uint256 collateralFactorMantissa;
         address underlyingAssetAddress;
-        uint256 vTokenDecimals;
+        uint256 leTokenDecimals;
         uint256 underlyingDecimals;
         uint256 pausedActions;
     }
 
     /**
-     * @dev Struct for VTokenBalance.
+     * @dev Struct for LeTokenBalance.
      */
-    struct VTokenBalances {
-        address vToken;
+    struct LeTokenBalances {
+        address leToken;
         uint256 balanceOf;
         uint256 borrowBalanceCurrent;
         uint256 balanceOfUnderlying;
@@ -81,10 +81,10 @@ contract PoolLens is ExponentialNoError {
     }
 
     /**
-     * @dev Struct for underlyingPrice of VToken.
+     * @dev Struct for underlyingPrice of LeToken.
      */
-    struct VTokenUnderlyingPrice {
-        address vToken;
+    struct LeTokenUnderlyingPrice {
+        address leToken;
         uint256 underlyingPrice;
     }
 
@@ -92,7 +92,7 @@ contract PoolLens is ExponentialNoError {
      * @dev Struct with pending reward info for a market.
      */
     struct PendingReward {
-        address vTokenAddress;
+        address leTokenAddress;
         uint256 amount;
     }
 
@@ -122,7 +122,7 @@ contract PoolLens is ExponentialNoError {
      * @dev Struct with bad debt of a market denominated
      */
     struct BadDebt {
-        address vTokenAddress;
+        address leTokenAddress;
         uint256 badDebtUsd;
     }
 
@@ -136,16 +136,16 @@ contract PoolLens is ExponentialNoError {
     }
 
     /**
-     * @notice Queries the user's supply/borrow balances in vTokens
-     * @param vTokens The list of vToken addresses
+     * @notice Queries the user's supply/borrow balances in leTokens
+     * @param leTokens The list of leToken addresses
      * @param account The user Account
      * @return A list of structs containing balances data
      */
-    function vTokenBalancesAll(VToken[] calldata vTokens, address account) external returns (VTokenBalances[] memory) {
-        uint256 vTokenCount = vTokens.length;
-        VTokenBalances[] memory res = new VTokenBalances[](vTokenCount);
-        for (uint256 i; i < vTokenCount; ++i) {
-            res[i] = vTokenBalances(vTokens[i], account);
+    function leTokenBalancesAll(LeToken[] calldata leTokens, address account) external returns (LeTokenBalances[] memory) {
+        uint256 leTokenCount = leTokens.length;
+        LeTokenBalances[] memory res = new LeTokenBalances[](leTokenCount);
+        for (uint256 i; i < leTokenCount; ++i) {
+            res[i] = leTokenBalances(leTokens[i], account);
         }
         return res;
     }
@@ -154,18 +154,18 @@ contract PoolLens is ExponentialNoError {
      * @notice Queries all pools with addtional details for each of them
      * @dev This function is not designed to be called in a transaction: it is too gas-intensive
      * @param poolRegistryAddress The address of the PoolRegistry contract
-     * @return Arrays of all Venus pools' data
+     * @return Arrays of all LendLand pools' data
      */
     function getAllPools(address poolRegistryAddress) external view returns (PoolData[] memory) {
         PoolRegistryInterface poolRegistryInterface = PoolRegistryInterface(poolRegistryAddress);
-        PoolRegistry.VenusPool[] memory venusPools = poolRegistryInterface.getAllPools();
-        uint256 poolLength = venusPools.length;
+        PoolRegistry.LendLandPool[] memory lendlandPools = poolRegistryInterface.getAllPools();
+        uint256 poolLength = lendlandPools.length;
 
         PoolData[] memory poolDataItems = new PoolData[](poolLength);
 
         for (uint256 i; i < poolLength; ++i) {
-            PoolRegistry.VenusPool memory venusPool = venusPools[i];
-            PoolData memory poolData = getPoolDataFromVenusPool(poolRegistryAddress, venusPool);
+            PoolRegistry.LendLandPool memory lendlandPool = lendlandPools[i];
+            PoolData memory poolData = getPoolDataFromLendLandPool(poolRegistryAddress, lendlandPool);
             poolDataItems[i] = poolData;
         }
 
@@ -183,29 +183,29 @@ contract PoolLens is ExponentialNoError {
         address comptroller
     ) external view returns (PoolData memory) {
         PoolRegistryInterface poolRegistryInterface = PoolRegistryInterface(poolRegistryAddress);
-        return getPoolDataFromVenusPool(poolRegistryAddress, poolRegistryInterface.getPoolByComptroller(comptroller));
+        return getPoolDataFromLendLandPool(poolRegistryAddress, poolRegistryInterface.getPoolByComptroller(comptroller));
     }
 
     /**
-     * @notice Returns vToken holding the specified underlying asset in the specified pool
+     * @notice Returns leToken holding the specified underlying asset in the specified pool
      * @param poolRegistryAddress The address of the PoolRegistry contract
      * @param comptroller The pool comptroller
-     * @param asset The underlyingAsset of VToken
-     * @return Address of the vToken
+     * @param asset The underlyingAsset of LeToken
+     * @return Address of the leToken
      */
-    function getVTokenForAsset(
+    function getLeTokenForAsset(
         address poolRegistryAddress,
         address comptroller,
         address asset
     ) external view returns (address) {
         PoolRegistryInterface poolRegistryInterface = PoolRegistryInterface(poolRegistryAddress);
-        return poolRegistryInterface.getVTokenForAsset(comptroller, asset);
+        return poolRegistryInterface.getLeTokenForAsset(comptroller, asset);
     }
 
     /**
      * @notice Returns all pools that support the specified underlying asset
      * @param poolRegistryAddress The address of the PoolRegistry contract
-     * @param asset The underlying asset of vToken
+     * @param asset The underlying asset of leToken
      * @return A list of Comptroller contracts
      */
     function getPoolsSupportedByAsset(
@@ -217,17 +217,17 @@ contract PoolLens is ExponentialNoError {
     }
 
     /**
-     * @notice Returns the price data for the underlying assets of the specified vTokens
-     * @param vTokens The list of vToken addresses
+     * @notice Returns the price data for the underlying assets of the specified leTokens
+     * @param leTokens The list of leToken addresses
      * @return An array containing the price data for each asset
      */
-    function vTokenUnderlyingPriceAll(
-        VToken[] calldata vTokens
-    ) external view returns (VTokenUnderlyingPrice[] memory) {
-        uint256 vTokenCount = vTokens.length;
-        VTokenUnderlyingPrice[] memory res = new VTokenUnderlyingPrice[](vTokenCount);
-        for (uint256 i; i < vTokenCount; ++i) {
-            res[i] = vTokenUnderlyingPrice(vTokens[i]);
+    function leTokenUnderlyingPriceAll(
+        LeToken[] calldata leTokens
+    ) external view returns (LeTokenUnderlyingPrice[] memory) {
+        uint256 leTokenCount = leTokens.length;
+        LeTokenUnderlyingPrice[] memory res = new LeTokenUnderlyingPrice[](leTokenCount);
+        for (uint256 i; i < leTokenCount; ++i) {
+            res[i] = leTokenUnderlyingPrice(leTokens[i]);
         }
         return res;
     }
@@ -242,7 +242,7 @@ contract PoolLens is ExponentialNoError {
         address account,
         address comptrollerAddress
     ) external view returns (RewardSummary[] memory) {
-        VToken[] memory markets = ComptrollerInterface(comptrollerAddress).getAllMarkets();
+        LeToken[] memory markets = ComptrollerInterface(comptrollerAddress).getAllMarkets();
         RewardsDistributor[] memory rewardsDistributors = ComptrollerViewInterface(comptrollerAddress)
             .getRewardDistributors();
         RewardSummary[] memory rewardSummary = new RewardSummary[](rewardsDistributors.length);
@@ -270,7 +270,7 @@ contract PoolLens is ExponentialNoError {
 
         // Get every market in the pool
         ComptrollerViewInterface comptroller = ComptrollerViewInterface(comptrollerAddress);
-        VToken[] memory markets = comptroller.getAllMarkets();
+        LeToken[] memory markets = comptroller.getAllMarkets();
         ResilientOracleInterface priceOracle = comptroller.oracle();
 
         BadDebt[] memory badDebts = new BadDebt[](markets.length);
@@ -282,9 +282,9 @@ contract PoolLens is ExponentialNoError {
         // // Calculate the bad debt is USD per market
         for (uint256 i; i < markets.length; ++i) {
             BadDebt memory badDebt;
-            badDebt.vTokenAddress = address(markets[i]);
+            badDebt.leTokenAddress = address(markets[i]);
             badDebt.badDebtUsd =
-                (VToken(address(markets[i])).badDebt() * priceOracle.getUnderlyingPrice(address(markets[i]))) /
+                (LeToken(address(markets[i])).badDebt() * priceOracle.getUnderlyingPrice(address(markets[i]))) /
                 EXP_SCALE;
             badDebtSummary.badDebts[i] = badDebt;
             totalBadDebtUsd = totalBadDebtUsd + badDebt.badDebtUsd;
@@ -296,25 +296,25 @@ contract PoolLens is ExponentialNoError {
     }
 
     /**
-     * @notice Queries the user's supply/borrow balances in the specified vToken
-     * @param vToken vToken address
+     * @notice Queries the user's supply/borrow balances in the specified leToken
+     * @param leToken leToken address
      * @param account The user Account
      * @return A struct containing the balances data
      */
-    function vTokenBalances(VToken vToken, address account) public returns (VTokenBalances memory) {
-        uint256 balanceOf = vToken.balanceOf(account);
-        uint256 borrowBalanceCurrent = vToken.borrowBalanceCurrent(account);
-        uint256 balanceOfUnderlying = vToken.balanceOfUnderlying(account);
+    function leTokenBalances(LeToken leToken, address account) public returns (LeTokenBalances memory) {
+        uint256 balanceOf = leToken.balanceOf(account);
+        uint256 borrowBalanceCurrent = leToken.borrowBalanceCurrent(account);
+        uint256 balanceOfUnderlying = leToken.balanceOfUnderlying(account);
         uint256 tokenBalance;
         uint256 tokenAllowance;
 
-        IERC20 underlying = IERC20(vToken.underlying());
+        IERC20 underlying = IERC20(leToken.underlying());
         tokenBalance = underlying.balanceOf(account);
-        tokenAllowance = underlying.allowance(account, address(vToken));
+        tokenAllowance = underlying.allowance(account, address(leToken));
 
         return
-            VTokenBalances({
-                vToken: address(vToken),
+            LeTokenBalances({
+                leToken: address(leToken),
                 balanceOf: balanceOf,
                 borrowBalanceCurrent: borrowBalanceCurrent,
                 balanceOfUnderlying: balanceOfUnderlying,
@@ -326,38 +326,38 @@ contract PoolLens is ExponentialNoError {
     /**
      * @notice Queries additional information for the pool
      * @param poolRegistryAddress Address of the PoolRegistry
-     * @param venusPool The VenusPool Object from PoolRegistry
+     * @param lendlandPool The LendLandPool Object from PoolRegistry
      * @return Enriched PoolData
      */
-    function getPoolDataFromVenusPool(
+    function getPoolDataFromLendLandPool(
         address poolRegistryAddress,
-        PoolRegistry.VenusPool memory venusPool
+        PoolRegistry.LendLandPool memory lendlandPool
     ) public view returns (PoolData memory) {
         // Get tokens in the Pool
-        ComptrollerInterface comptrollerInstance = ComptrollerInterface(venusPool.comptroller);
+        ComptrollerInterface comptrollerInstance = ComptrollerInterface(lendlandPool.comptroller);
 
-        VToken[] memory vTokens = comptrollerInstance.getAllMarkets();
+        LeToken[] memory leTokens = comptrollerInstance.getAllMarkets();
 
-        VTokenMetadata[] memory vTokenMetadataItems = vTokenMetadataAll(vTokens);
+        LeTokenMetadata[] memory leTokenMetadataItems = leTokenMetadataAll(leTokens);
 
         PoolRegistryInterface poolRegistryInterface = PoolRegistryInterface(poolRegistryAddress);
 
-        PoolRegistry.VenusPoolMetaData memory venusPoolMetaData = poolRegistryInterface.getVenusPoolMetadata(
-            venusPool.comptroller
+        PoolRegistry.LendLandPoolMetaData memory lendlandPoolMetaData = poolRegistryInterface.getLendLandPoolMetadata(
+            lendlandPool.comptroller
         );
 
-        ComptrollerViewInterface comptrollerViewInstance = ComptrollerViewInterface(venusPool.comptroller);
+        ComptrollerViewInterface comptrollerViewInstance = ComptrollerViewInterface(lendlandPool.comptroller);
 
         PoolData memory poolData = PoolData({
-            name: venusPool.name,
-            creator: venusPool.creator,
-            comptroller: venusPool.comptroller,
-            blockPosted: venusPool.blockPosted,
-            timestampPosted: venusPool.timestampPosted,
-            category: venusPoolMetaData.category,
-            logoURL: venusPoolMetaData.logoURL,
-            description: venusPoolMetaData.description,
-            vTokens: vTokenMetadataItems,
+            name: lendlandPool.name,
+            creator: lendlandPool.creator,
+            comptroller: lendlandPool.comptroller,
+            blockPosted: lendlandPool.blockPosted,
+            timestampPosted: lendlandPool.timestampPosted,
+            category: lendlandPoolMetaData.category,
+            logoURL: lendlandPoolMetaData.logoURL,
+            description: lendlandPoolMetaData.description,
+            leTokens: leTokenMetadataItems,
             priceOracle: address(comptrollerViewInstance.oracle()),
             closeFactor: comptrollerViewInstance.closeFactorMantissa(),
             liquidationIncentive: comptrollerViewInstance.liquidationIncentiveMantissa(),
@@ -368,80 +368,80 @@ contract PoolLens is ExponentialNoError {
     }
 
     /**
-     * @notice Returns the metadata of VToken
-     * @param vToken The address of vToken
-     * @return VTokenMetadata struct
+     * @notice Returns the metadata of LeToken
+     * @param leToken The address of leToken
+     * @return LeTokenMetadata struct
      */
-    function vTokenMetadata(VToken vToken) public view returns (VTokenMetadata memory) {
-        uint256 exchangeRateCurrent = vToken.exchangeRateStored();
-        address comptrollerAddress = address(vToken.comptroller());
+    function leTokenMetadata(LeToken leToken) public view returns (LeTokenMetadata memory) {
+        uint256 exchangeRateCurrent = leToken.exchangeRateStored();
+        address comptrollerAddress = address(leToken.comptroller());
         ComptrollerViewInterface comptroller = ComptrollerViewInterface(comptrollerAddress);
-        (bool isListed, uint256 collateralFactorMantissa) = comptroller.markets(address(vToken));
+        (bool isListed, uint256 collateralFactorMantissa) = comptroller.markets(address(leToken));
 
-        address underlyingAssetAddress = vToken.underlying();
+        address underlyingAssetAddress = leToken.underlying();
         uint256 underlyingDecimals = IERC20Metadata(underlyingAssetAddress).decimals();
 
         uint256 pausedActions;
         for (uint8 i; i <= uint8(type(Action).max); ++i) {
-            uint256 paused = ComptrollerInterface(comptrollerAddress).actionPaused(address(vToken), Action(i)) ? 1 : 0;
+            uint256 paused = ComptrollerInterface(comptrollerAddress).actionPaused(address(leToken), Action(i)) ? 1 : 0;
             pausedActions |= paused << i;
         }
 
         return
-            VTokenMetadata({
-                vToken: address(vToken),
+            LeTokenMetadata({
+                leToken: address(leToken),
                 exchangeRateCurrent: exchangeRateCurrent,
-                supplyRatePerBlock: vToken.supplyRatePerBlock(),
-                borrowRatePerBlock: vToken.borrowRatePerBlock(),
-                reserveFactorMantissa: vToken.reserveFactorMantissa(),
-                supplyCaps: comptroller.supplyCaps(address(vToken)),
-                borrowCaps: comptroller.borrowCaps(address(vToken)),
-                totalBorrows: vToken.totalBorrows(),
-                totalReserves: vToken.totalReserves(),
-                totalSupply: vToken.totalSupply(),
-                totalCash: vToken.getCash(),
+                supplyRatePerBlock: leToken.supplyRatePerBlock(),
+                borrowRatePerBlock: leToken.borrowRatePerBlock(),
+                reserveFactorMantissa: leToken.reserveFactorMantissa(),
+                supplyCaps: comptroller.supplyCaps(address(leToken)),
+                borrowCaps: comptroller.borrowCaps(address(leToken)),
+                totalBorrows: leToken.totalBorrows(),
+                totalReserves: leToken.totalReserves(),
+                totalSupply: leToken.totalSupply(),
+                totalCash: leToken.getCash(),
                 isListed: isListed,
                 collateralFactorMantissa: collateralFactorMantissa,
                 underlyingAssetAddress: underlyingAssetAddress,
-                vTokenDecimals: vToken.decimals(),
+                leTokenDecimals: leToken.decimals(),
                 underlyingDecimals: underlyingDecimals,
                 pausedActions: pausedActions
             });
     }
 
     /**
-     * @notice Returns the metadata of all VTokens
-     * @param vTokens The list of vToken addresses
-     * @return An array of VTokenMetadata structs
+     * @notice Returns the metadata of all LeTokens
+     * @param leTokens The list of leToken addresses
+     * @return An array of LeTokenMetadata structs
      */
-    function vTokenMetadataAll(VToken[] memory vTokens) public view returns (VTokenMetadata[] memory) {
-        uint256 vTokenCount = vTokens.length;
-        VTokenMetadata[] memory res = new VTokenMetadata[](vTokenCount);
-        for (uint256 i; i < vTokenCount; ++i) {
-            res[i] = vTokenMetadata(vTokens[i]);
+    function leTokenMetadataAll(LeToken[] memory leTokens) public view returns (LeTokenMetadata[] memory) {
+        uint256 leTokenCount = leTokens.length;
+        LeTokenMetadata[] memory res = new LeTokenMetadata[](leTokenCount);
+        for (uint256 i; i < leTokenCount; ++i) {
+            res[i] = leTokenMetadata(leTokens[i]);
         }
         return res;
     }
 
     /**
-     * @notice Returns the price data for the underlying asset of the specified vToken
-     * @param vToken vToken address
+     * @notice Returns the price data for the underlying asset of the specified leToken
+     * @param leToken leToken address
      * @return The price data for each asset
      */
-    function vTokenUnderlyingPrice(VToken vToken) public view returns (VTokenUnderlyingPrice memory) {
-        ComptrollerViewInterface comptroller = ComptrollerViewInterface(address(vToken.comptroller()));
+    function leTokenUnderlyingPrice(LeToken leToken) public view returns (LeTokenUnderlyingPrice memory) {
+        ComptrollerViewInterface comptroller = ComptrollerViewInterface(address(leToken.comptroller()));
         ResilientOracleInterface priceOracle = comptroller.oracle();
 
         return
-            VTokenUnderlyingPrice({
-                vToken: address(vToken),
-                underlyingPrice: priceOracle.getUnderlyingPrice(address(vToken))
+            LeTokenUnderlyingPrice({
+                leToken: address(leToken),
+                underlyingPrice: priceOracle.getUnderlyingPrice(address(leToken))
             });
     }
 
     function _calculateNotDistributedAwards(
         address account,
-        VToken[] memory markets,
+        LeToken[] memory markets,
         RewardsDistributor rewardsDistributor
     ) internal view returns (PendingReward[] memory) {
         PendingReward[] memory pendingRewards = new PendingReward[](markets.length);
@@ -475,7 +475,7 @@ contract PoolLens is ExponentialNoError {
             );
 
             PendingReward memory pendingReward;
-            pendingReward.vTokenAddress = address(markets[i]);
+            pendingReward.leTokenAddress = address(markets[i]);
             pendingReward.amount = borrowReward + supplyReward;
             pendingRewards[i] = pendingReward;
         }
@@ -483,12 +483,12 @@ contract PoolLens is ExponentialNoError {
     }
 
     function updateMarketBorrowIndex(
-        address vToken,
+        address leToken,
         RewardsDistributor rewardsDistributor,
         RewardTokenState memory borrowState,
         Exp memory marketBorrowIndex
     ) internal view {
-        uint256 borrowSpeed = rewardsDistributor.rewardTokenBorrowSpeeds(vToken);
+        uint256 borrowSpeed = rewardsDistributor.rewardTokenBorrowSpeeds(leToken);
         uint256 blockNumber = block.number;
 
         if (borrowState.lastRewardingBlock > 0 && blockNumber > borrowState.lastRewardingBlock) {
@@ -498,7 +498,7 @@ contract PoolLens is ExponentialNoError {
         uint256 deltaBlocks = sub_(blockNumber, uint256(borrowState.block));
         if (deltaBlocks > 0 && borrowSpeed > 0) {
             // Remove the total earned interest rate since the opening of the market from total borrows
-            uint256 borrowAmount = div_(VToken(vToken).totalBorrows(), marketBorrowIndex);
+            uint256 borrowAmount = div_(LeToken(leToken).totalBorrows(), marketBorrowIndex);
             uint256 tokensAccrued = mul_(deltaBlocks, borrowSpeed);
             Double memory ratio = borrowAmount > 0 ? fraction(tokensAccrued, borrowAmount) : Double({ mantissa: 0 });
             Double memory index = add_(Double({ mantissa: borrowState.index }), ratio);
@@ -510,11 +510,11 @@ contract PoolLens is ExponentialNoError {
     }
 
     function updateMarketSupplyIndex(
-        address vToken,
+        address leToken,
         RewardsDistributor rewardsDistributor,
         RewardTokenState memory supplyState
     ) internal view {
-        uint256 supplySpeed = rewardsDistributor.rewardTokenSupplySpeeds(vToken);
+        uint256 supplySpeed = rewardsDistributor.rewardTokenSupplySpeeds(leToken);
         uint256 blockNumber = block.number;
 
         if (supplyState.lastRewardingBlock > 0 && blockNumber > supplyState.lastRewardingBlock) {
@@ -523,7 +523,7 @@ contract PoolLens is ExponentialNoError {
 
         uint256 deltaBlocks = sub_(blockNumber, uint256(supplyState.block));
         if (deltaBlocks > 0 && supplySpeed > 0) {
-            uint256 supplyTokens = VToken(vToken).totalSupply();
+            uint256 supplyTokens = LeToken(leToken).totalSupply();
             uint256 tokensAccrued = mul_(deltaBlocks, supplySpeed);
             Double memory ratio = supplyTokens > 0 ? fraction(tokensAccrued, supplyTokens) : Double({ mantissa: 0 });
             Double memory index = add_(Double({ mantissa: supplyState.index }), ratio);
@@ -535,7 +535,7 @@ contract PoolLens is ExponentialNoError {
     }
 
     function calculateBorrowerReward(
-        address vToken,
+        address leToken,
         RewardsDistributor rewardsDistributor,
         address borrower,
         RewardTokenState memory borrowState,
@@ -543,34 +543,34 @@ contract PoolLens is ExponentialNoError {
     ) internal view returns (uint256) {
         Double memory borrowIndex = Double({ mantissa: borrowState.index });
         Double memory borrowerIndex = Double({
-            mantissa: rewardsDistributor.rewardTokenBorrowerIndex(vToken, borrower)
+            mantissa: rewardsDistributor.rewardTokenBorrowerIndex(leToken, borrower)
         });
         if (borrowerIndex.mantissa == 0 && borrowIndex.mantissa >= rewardsDistributor.INITIAL_INDEX()) {
             // Covers the case where users borrowed tokens before the market's borrow state index was set
             borrowerIndex.mantissa = rewardsDistributor.INITIAL_INDEX();
         }
         Double memory deltaIndex = sub_(borrowIndex, borrowerIndex);
-        uint256 borrowerAmount = div_(VToken(vToken).borrowBalanceStored(borrower), marketBorrowIndex);
+        uint256 borrowerAmount = div_(LeToken(leToken).borrowBalanceStored(borrower), marketBorrowIndex);
         uint256 borrowerDelta = mul_(borrowerAmount, deltaIndex);
         return borrowerDelta;
     }
 
     function calculateSupplierReward(
-        address vToken,
+        address leToken,
         RewardsDistributor rewardsDistributor,
         address supplier,
         RewardTokenState memory supplyState
     ) internal view returns (uint256) {
         Double memory supplyIndex = Double({ mantissa: supplyState.index });
         Double memory supplierIndex = Double({
-            mantissa: rewardsDistributor.rewardTokenSupplierIndex(vToken, supplier)
+            mantissa: rewardsDistributor.rewardTokenSupplierIndex(leToken, supplier)
         });
         if (supplierIndex.mantissa == 0 && supplyIndex.mantissa >= rewardsDistributor.INITIAL_INDEX()) {
             // Covers the case where users supplied tokens before the market's supply state index was set
             supplierIndex.mantissa = rewardsDistributor.INITIAL_INDEX();
         }
         Double memory deltaIndex = sub_(supplyIndex, supplierIndex);
-        uint256 supplierTokens = VToken(vToken).balanceOf(supplier);
+        uint256 supplierTokens = LeToken(leToken).balanceOf(supplier);
         uint256 supplierDelta = mul_(supplierTokens, deltaIndex);
         return supplierDelta;
     }

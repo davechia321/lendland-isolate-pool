@@ -4,22 +4,22 @@ import { HardhatRuntimeEnvironment } from "hardhat/types";
 
 import { globalConfig } from "../helpers/deploymentConfig";
 
-interface VTokenConfig {
+interface LeTokenConfig {
   name: string;
   address: string;
 }
 
-const VWNativeInfo: { [key: string]: VTokenConfig[] } = {
+const VWNativeInfo: { [key: string]: LeTokenConfig[] } = {
 
 }
 
-const getVWNativeTokens = (networkName: string): VTokenConfig[] => {
-  const vTokensInfo = VWNativeInfo[networkName];
-  if (vTokensInfo === undefined) {
+const getVWNativeTokens = (networkName: string): LeTokenConfig[] => {
+  const leTokensInfo = VWNativeInfo[networkName];
+  if (leTokensInfo === undefined) {
     throw new Error(`config for network ${networkName} is not available.`);
   }
 
-  return vTokensInfo;
+  return leTokensInfo;
 }
 
 const func: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {

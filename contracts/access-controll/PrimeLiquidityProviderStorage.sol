@@ -3,7 +3,7 @@ pragma solidity 0.8.13;
 
 /**
  * @title PrimeLiquidityProviderStorageV1
- * @author Venus
+ * @author LendLand
  * @notice Storage for Prime Liquidity Provider
  */
 contract PrimeLiquidityProviderStorageV1 {

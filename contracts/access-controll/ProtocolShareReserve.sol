@@ -11,7 +11,7 @@ import { ensureNonzeroAddress } from "./validators.sol";
 import { IProtocolShareReserve } from "./protocal-reserve-interfaces/IProtocolShareReserve.sol";
 import { IComptroller } from "./protocal-reserve-interfaces/IComptroller.sol";
 import { IPoolRegistry } from "./protocal-reserve-interfaces/IPoolRegistry.sol";
-import { IVToken } from "./protocal-reserve-interfaces/IVToken.sol";
+import { ILeToken } from "./protocal-reserve-interfaces/ILeToken.sol";
 import { IIncomeDestination } from "./protocal-reserve-interfaces/IIncomeDestination.sol";
 
 error InvalidAddress();
@@ -330,7 +330,7 @@ contract ProtocolShareReserve is
 
         if (
             comptroller != CORE_POOL_COMPTROLLER &&
-            IPoolRegistry(poolRegistry).getVTokenForAsset(comptroller, asset) == address(0)
+            IPoolRegistry(poolRegistry).getLeTokenForAsset(comptroller, asset) == address(0)
         ) revert InvalidAddress();
 
         Schema schema = _getSchema(incomeType);
@@ -450,15 +450,15 @@ contract ProtocolShareReserve is
     }
 
     /**
-     * @dev Returns the underlying asset address for the vToken
-     * @param vToken vToken address
+     * @dev Returns the underlying asset address for the leToken
+     * @param leToken leToken address
      * @return asset address of asset
      */
-    function _getUnderlying(address vToken) internal view returns (address) {
-        if (vToken == vBNB) {
+    function _getUnderlying(address leToken) internal view returns (address) {
+        if (leToken == vBNB) {
             return WBNB;
         } else {
-            return IVToken(vToken).underlying();
+            return ILeToken(leToken).underlying();
         }
     }
 }

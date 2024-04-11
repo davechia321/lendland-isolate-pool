@@ -7,7 +7,7 @@ import { SafeERC20Upgradeable } from "@openzeppelin/contracts-upgradeable/token/
 import { ReentrancyGuardUpgradeable } from "@openzeppelin/contracts-upgradeable/security/ReentrancyGuardUpgradeable.sol";
 import { ResilientOracleInterface } from "../access-controll/interfaces/OracleInterface.sol";
 import { AccessControlledV8 } from "../access-controll/AccessControlledV8.sol";
-import { VToken } from "../VToken.sol";
+import { LeToken } from "../LeToken.sol";
 import { ComptrollerInterface, ComptrollerViewInterface } from "../ComptrollerInterface.sol";
 import { IRiskFund } from "../RiskFund/IRiskFund.sol";
 import { PoolRegistry } from "../Pool/PoolRegistry.sol";
@@ -18,7 +18,7 @@ import { EXP_SCALE } from "../lib/constants.sol";
 
 /**
  * @title Shortfall
- * @author Venus
+ * @author LendLand
  * @notice Shortfall is an auction contract designed to auction off the `convertibleBaseAsset` accumulated in `RiskFund`. The `convertibleBaseAsset`
  * is auctioned in exchange for users paying off the pool's bad debt. An auction can be started by anyone once a pool's bad debt has reached a minimum value.
  * This value is set and can be changed by the authorized accounts. If the pool’s bad debt exceeds the risk fund plus a 10% incentive, then the auction winner
@@ -47,14 +47,14 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
         uint256 startBlock;
         AuctionType auctionType;
         AuctionStatus status;
-        VToken[] markets;
+        LeToken[] markets;
         uint256 seizedRiskFund;
         address highestBidder;
         uint256 highestBidBps;
         uint256 highestBidBlock;
         uint256 startBidBps;
-        mapping(VToken => uint256) marketDebt;
-        mapping(VToken => uint256) bidAmount;
+        mapping(LeToken => uint256) marketDebt;
+        mapping(LeToken => uint256) bidAmount;
     }
 
     /// @dev Max basis points i.e., 100%
@@ -95,7 +95,7 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
         address indexed comptroller,
         uint256 auctionStartBlock,
         AuctionType auctionType,
-        VToken[] markets,
+        LeToken[] markets,
         uint256[] marketsDebt,
         uint256 seizedRiskFund,
         uint256 startBidBps
@@ -111,7 +111,7 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
         address indexed highestBidder,
         uint256 highestBidBps,
         uint256 seizedRiskFind,
-        VToken[] markets,
+        LeToken[] markets,
         uint256[] marketDebt
     );
 
@@ -201,8 +201,8 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
 
         uint256 marketsCount = auction.markets.length;
         for (uint256 i; i < marketsCount; ++i) {
-            VToken vToken = VToken(address(auction.markets[i]));
-            IERC20Upgradeable erc20 = IERC20Upgradeable(address(vToken.underlying()));
+            LeToken leToken = LeToken(address(auction.markets[i]));
+            IERC20Upgradeable erc20 = IERC20Upgradeable(address(leToken.underlying()));
 
             if (auction.highestBidder != address(0)) {
                 _transferOutOrTrackDebt(erc20, auction.highestBidder, auction.bidAmount[auction.markets[i]]);
@@ -247,8 +247,8 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
         auction.status = AuctionStatus.ENDED;
 
         for (uint256 i; i < marketsCount; ++i) {
-            VToken vToken = VToken(address(auction.markets[i]));
-            IERC20Upgradeable erc20 = IERC20Upgradeable(address(vToken.underlying()));
+            LeToken leToken = LeToken(address(auction.markets[i]));
+            IERC20Upgradeable erc20 = IERC20Upgradeable(address(leToken.underlying()));
 
             uint256 balanceBefore = erc20.balanceOf(address(auction.markets[i]));
             erc20.safeTransfer(address(auction.markets[i]), auction.bidAmount[auction.markets[i]]);
@@ -411,7 +411,7 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
      * @param comptroller Comptroller address of the pool
      */
     function _startAuction(address comptroller) internal {
-        PoolRegistryInterface.VenusPool memory pool = PoolRegistry(poolRegistry).getPoolByComptroller(comptroller);
+        PoolRegistryInterface.LendLandPool memory pool = PoolRegistry(poolRegistry).getPoolByComptroller(comptroller);
         require(pool.comptroller == comptroller, "comptroller doesn't exist pool registry");
 
         Auction storage auction = auctions[comptroller];
@@ -425,29 +425,29 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
 
         uint256 marketsCount = auction.markets.length;
         for (uint256 i; i < marketsCount; ++i) {
-            VToken vToken = auction.markets[i];
-            auction.marketDebt[vToken] = 0;
+            LeToken leToken = auction.markets[i];
+            auction.marketDebt[leToken] = 0;
         }
 
         delete auction.markets;
 
-        VToken[] memory vTokens = _getAllMarkets(comptroller);
-        marketsCount = vTokens.length;
+        LeToken[] memory leTokens = _getAllMarkets(comptroller);
+        marketsCount = leTokens.length;
         ResilientOracleInterface priceOracle = _getPriceOracle(comptroller);
         uint256 poolBadDebt;
 
         uint256[] memory marketsDebt = new uint256[](marketsCount);
-        auction.markets = new VToken[](marketsCount);
+        auction.markets = new LeToken[](marketsCount);
 
         for (uint256 i; i < marketsCount; ++i) {
-            uint256 marketBadDebt = vTokens[i].badDebt();
+            uint256 marketBadDebt = leTokens[i].badDebt();
 
-            priceOracle.updatePrice(address(vTokens[i]));
-            uint256 usdValue = (priceOracle.getUnderlyingPrice(address(vTokens[i])) * marketBadDebt) / EXP_SCALE;
+            priceOracle.updatePrice(address(leTokens[i]));
+            uint256 usdValue = (priceOracle.getUnderlyingPrice(address(leTokens[i])) * marketBadDebt) / EXP_SCALE;
 
             poolBadDebt = poolBadDebt + usdValue;
-            auction.markets[i] = vTokens[i];
-            auction.marketDebt[vTokens[i]] = marketBadDebt;
+            auction.markets[i] = leTokens[i];
+            auction.marketDebt[leTokens[i]] = marketBadDebt;
             marketsDebt[i] = marketBadDebt;
         }
 
@@ -500,9 +500,9 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
     /**
      * @dev Returns all markets of the pool
      * @param comptroller Address of the pool's comptroller
-     * @return markets The pool's markets as VToken array
+     * @return markets The pool's markets as LeToken array
      */
-    function _getAllMarkets(address comptroller) internal view returns (VToken[] memory) {
+    function _getAllMarkets(address comptroller) internal view returns (LeToken[] memory) {
         return ComptrollerInterface(comptroller).getAllMarkets();
     }
 

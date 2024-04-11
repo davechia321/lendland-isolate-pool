@@ -8,7 +8,7 @@ import { SafeERC20Upgradeable } from "@openzeppelin/contracts-upgradeable/token/
 import { ensureNonzeroAddress } from "../lib/validators.sol";
 import { ComptrollerInterface } from "../ComptrollerInterface.sol";
 import { PoolRegistryInterface } from "../Pool/PoolRegistryInterface.sol";
-import { VToken } from "../VToken.sol";
+import { LeToken } from "../LeToken.sol";
 
 contract ReserveHelpers is Ownable2StepUpgradeable {
     using SafeERC20Upgradeable for IERC20Upgradeable;
@@ -142,7 +142,7 @@ contract ReserveHelpers is Ownable2StepUpgradeable {
     }
 
     function isAssetListedInCore(address tokenAddress) internal view returns (bool isAssetListed) {
-        VToken[] memory coreMarkets = ComptrollerInterface(CORE_POOL_COMPTROLLER).getAllMarkets();
+        LeToken[] memory coreMarkets = ComptrollerInterface(CORE_POOL_COMPTROLLER).getAllMarkets();
 
         for (uint256 i; i < coreMarkets.length; ++i) {
             isAssetListed = (VBNB == address(coreMarkets[i]))
@@ -163,6 +163,6 @@ contract ReserveHelpers is Ownable2StepUpgradeable {
             return isAssetListedInCore(asset);
         }
 
-        return PoolRegistryInterface(poolRegistry).getVTokenForAsset(comptroller, asset) != address(0);
+        return PoolRegistryInterface(poolRegistry).getLeTokenForAsset(comptroller, asset) != address(0);
     }
 }

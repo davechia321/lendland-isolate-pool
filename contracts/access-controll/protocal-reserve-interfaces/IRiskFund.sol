@@ -3,7 +3,7 @@ pragma solidity 0.8.13;
 
 /**
  * @title IRiskFund
- * @author Venus
+ * @author LendLand
  * @notice Interface implemented by `RiskFund`.
  */
 interface IRiskFund {
@@ -20,7 +20,7 @@ interface IRiskFund {
 
 /**
  * @title IRiskFundGetters
- * @author Venus
+ * @author LendLand
  * @notice Interface implemented by `RiskFund` for getter methods.
  */
 interface IRiskFundGetters {

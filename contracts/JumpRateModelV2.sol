@@ -5,9 +5,9 @@ import { BaseJumpRateModelV2 } from "./BaseJumpRateModelV2.sol";
 import {IAccessControlManagerV8} from "./access-controll/IAccessControlManagerV8.sol";
 
 /**
- * @title Compound's JumpRateModel Contract V2 for V2 vTokens
+ * @title Compound's JumpRateModel Contract V2 for V2 leTokens
  * @author Arr00
- * @notice Supports only for V2 vTokens
+ * @notice Supports only for V2 leTokens
  */
 contract JumpRateModelV2 is BaseJumpRateModelV2 {
     constructor(

@@ -3,8 +3,8 @@ pragma solidity 0.8.13;
 
 /**
  * @title TokenErrorReporter
- * @author Venus
- * @notice Errors that can be thrown by the `VToken` contract.
+ * @author LendLand
+ * @notice Errors that can be thrown by the `LeToken` contract.
  */
 contract TokenErrorReporter {
     uint256 public constant NO_ERROR = 0; // support legacy return codes

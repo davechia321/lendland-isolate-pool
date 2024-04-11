@@ -7,7 +7,7 @@ import { HardhatRuntimeEnvironment } from "hardhat/types";
 
 import { AddressOne } from "../helpers/utils";
 import { InterestRateModels } from "../helpers/deploymentConfig";
-import { getUnregisteredVTokens, toAddress } from "../helpers/deploymentUtils";
+import { getUnregisteredLeTokens, toAddress } from "../helpers/deploymentUtils";
 import { BLOCKS_PER_YEAR, globalConfig, getTokenConfig } from "../helpers/deploymentConfig";
 
 const mantissaToBps = (num: BigNumberish) => {
@@ -23,30 +23,30 @@ const func: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
 
   const accessControlManagerAddress = await toAddress(AccessControlManager, hre);
 
-  // VToken Beacon
-  const vTokenImpl: DeployResult = await deploy("VTokenImpl", {
-    contract: "VToken",
+  // LeToken Beacon
+  const leTokenImpl: DeployResult = await deploy("LeTokenImpl", {
+    contract: "LeToken",
     from: deployer,
     args: [],
     log: true,
     autoMine: true,
   })
 
-  const vTokenBeacon: DeployResult = await deploy("VTokenBeacon", {
+  const leTokenBeacon: DeployResult = await deploy("LeTokenBeacon", {
     contract: "UpgradeableBeacon",
     from: deployer,
-    args: [vTokenImpl.address],
+    args: [leTokenImpl.address],
     log: true,
     autoMine: true,
   })
 
-  const poolsWithUnregisteredVTokens = await getUnregisteredVTokens(poolConfig, hre);
-  for (const pool of poolsWithUnregisteredVTokens) {
+  const poolsWithUnregisteredLeTokens = await getUnregisteredLeTokens(poolConfig, hre);
+  for (const pool of poolsWithUnregisteredLeTokens) {
     const comptrollerProxy = await ethers.getContract(`Comptroller_${pool.id}`);
 
     // Deploy Markets
-    for (const vtoken of pool.vtokens) {
-      const { name, asset, symbol, rateModel, baseRatePerYear, multiplierPerYear, jumpMultiplierPerYear, kink_, reserveFactor } = vtoken;
+    for (const letoken of pool.letokens) {
+      const { name, asset, symbol, rateModel, baseRatePerYear, multiplierPerYear, jumpMultiplierPerYear, kink_, reserveFactor } = letoken;
 
       const token = getTokenConfig(asset, tokensConfig);
       let tokenContract;
@@ -95,30 +95,30 @@ const func: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
         rateModelAddress = result.address;
       }
 
-      console.log(`Deploying VToken proxy for ${symbol}`);
-      const VToken = await ethers.getContractFactory("VToken");
+      console.log(`Deploying LeToken proxy for ${symbol}`);
+      const LeToken = await ethers.getContractFactory("LeToken");
       const underlyingDecimals = Number(await tokenContract.decimals());
       const treasuryAddress = await toAddress(preconfiguredAddresses.VTreasury || "VTreasury", hre);
-      const vTokenDecimals = 8;
+      const leTokenDecimals = 8;
 
       const args = [
         tokenContract.address,
         comptrollerProxy.address,
         rateModelAddress,
-        parseUnits("1", underlyingDecimals + 18 - vTokenDecimals),
+        parseUnits("1", underlyingDecimals + 18 - leTokenDecimals),
         name,
         symbol,
-        vTokenDecimals,
+        leTokenDecimals,
         preconfiguredAddresses.NormalTimelock || deployer, // admin
         accessControlManagerAddress,
         [AddressOne, treasuryAddress],
         reserveFactor,
       ]
 
-      await deploy(`VToken_${symbol}`, {
+      await deploy(`LeToken_${symbol}`, {
         from: deployer,
         contract: "BeaconProxy",
-        args: [vTokenBeacon.address, VToken.interface.encodeFunctionData("initialize", args)],
+        args: [leTokenBeacon.address, LeToken.interface.encodeFunctionData("initialize", args)],
         log: true,
         autoMine: true,
       })
@@ -128,5 +128,5 @@ const func: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
   }
 };
 
-func.tags = ["VTokens", "il"];
+func.tags = ["LeTokens", "il"];
 export default func;

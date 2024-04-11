@@ -15,7 +15,7 @@ import { PrimeStorageV1 } from "./PrimeStorage.sol";
 import { Scores } from "./Scores.sol";
 
 import { IPrime } from "./IPrime.sol";
-import { IVToken } from "./interfaces/IVToken.sol";
+import { ILeToken } from "./interfaces/ILeToken.sol";
 import { IXVSVault } from "./interfaces/IXVSVault.sol";
 import { PoolRegistryInterface } from "./interfaces/IPoolRegistry.sol";
 import { InterfaceComptroller } from "./interfaces/InterfaceComptroller.sol";
@@ -23,9 +23,8 @@ import { IPrimeLiquidityProvider } from "./IPrimeLiquidityProvider.sol";
 
 /**
  * @title Prime
- * @author Venus
+ * @author LendLand
  * @notice Prime Token is used to provide extra rewards to the users who have staked a minimum of `MINIMUM_STAKED_XVS` XVS in the XVSVault for `STAKING_PERIOD` days
- * @custom:security-contact https://github.com/VenusProtocol/venus-protocol
  */
 contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimitHelper, PrimeStorageV1, TimeManagerV8 {
     using SafeERC20Upgradeable for IERC20Upgradeable;
@@ -131,8 +130,8 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
     /// @notice Error thrown when invalid alpha arguments are passed
     error InvalidAlphaArguments();
 
-    /// @notice Error thrown when invalid vToken is passed
-    error InvalidVToken();
+    /// @notice Error thrown when invalid leToken is passed
+    error InvalidLeToken();
 
     /// @notice Error thrown when invalid length is passed
     error InvalidLength();
@@ -250,7 +249,7 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
             uint256 accrued = interests[market][user].accrued;
 
             pendingRewards[i] = PendingReward({
-                vToken: market,
+                leToken: market,
                 rewardToken: _getUnderlying(market),
                 amount: interestAccrued + accrued
             });
@@ -338,7 +337,7 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
 
     /**
      * @notice Update multipliers for a market
-     * @param market address of the market vToken
+     * @param market address of the market leToken
      * @param supplyMultiplier new supply multiplier for the market, scaled by 1e18
      * @param borrowMultiplier new borrow multiplier for the market, scaled by 1e18
      * @custom:error Throw MarketNotSupported if market is not supported
@@ -393,11 +392,11 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
     /**
      * @notice Add a market to prime program
      * @param comptroller address of the comptroller
-     * @param market address of the market vToken
+     * @param market address of the market leToken
      * @param supplyMultiplier the multiplier for supply cap. It should be converted to 1e18
      * @param borrowMultiplier the multiplier for borrow cap. It should be converted to 1e18
      * @custom:error Throw MarketAlreadyExists if market already exists
-     * @custom:error Throw InvalidVToken if market is not valid
+     * @custom:error Throw InvalidLeToken if market is not valid
      * @custom:event Emits MarketAdded event
      * @custom:access Controlled by ACM
      */
@@ -420,7 +419,7 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
         if (_market.exists) revert MarketAlreadyExists();
 
         bool isMarketExist = InterfaceComptroller(comptroller).markets(market);
-        if (!isMarketExist) revert InvalidVToken();
+        if (!isMarketExist) revert InvalidLeToken();
 
         delete _market.rewardIndex;
         _market.supplyMultiplier = supplyMultiplier;
@@ -430,8 +429,8 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
 
         address underlying = _getUnderlying(market);
 
-        if (vTokenForAsset[underlying] != address(0)) revert AssetAlreadyExists();
-        vTokenForAsset[underlying] = market;
+        if (leTokenForAsset[underlying] != address(0)) revert AssetAlreadyExists();
+        leTokenForAsset[underlying] = market;
 
         _allMarkets.push(market);
         _startScoreUpdateRound();
@@ -588,21 +587,21 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
 
     /**
      * @notice For user to claim boosted yield
-     * @param vToken the market for which claim the accrued interest
+     * @param leToken the market for which claim the accrued interest
      * @return amount the amount of tokens transferred to the msg.sender
      */
-    function claimInterest(address vToken) external whenNotPaused returns (uint256) {
-        return _claimInterest(vToken, msg.sender);
+    function claimInterest(address leToken) external whenNotPaused returns (uint256) {
+        return _claimInterest(leToken, msg.sender);
     }
 
     /**
      * @notice For user to claim boosted yield
-     * @param vToken the market for which claim the accrued interest
+     * @param leToken the market for which claim the accrued interest
      * @param user the user for which to claim the accrued interest
      * @return amount the amount of tokens transferred to the user
      */
-    function claimInterest(address vToken, address user) external whenNotPaused returns (uint256) {
-        return _claimInterest(vToken, user);
+    function claimInterest(address leToken, address user) external whenNotPaused returns (uint256) {
+        return _claimInterest(leToken, user);
     }
 
     /**
@@ -658,17 +657,17 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
      * @return aprInfo APR information for the user for the given market
      */
     function calculateAPR(address market, address user) external view returns (APRInfo memory aprInfo) {
-        IVToken vToken = IVToken(market);
-        uint256 borrow = vToken.borrowBalanceStored(user);
-        uint256 exchangeRate = vToken.exchangeRateStored();
-        uint256 balanceOfAccount = vToken.balanceOf(user);
+        ILeToken leToken = ILeToken(market);
+        uint256 borrow = leToken.borrowBalanceStored(user);
+        uint256 exchangeRate = leToken.exchangeRateStored();
+        uint256 balanceOfAccount = leToken.balanceOf(user);
         uint256 supply = (exchangeRate * balanceOfAccount) / EXP_SCALE;
 
         aprInfo.userScore = interests[market][user].score;
         aprInfo.totalScore = markets[market].sumOfMembersScore;
 
         aprInfo.xvsBalanceForScore = _xvsBalanceForScore(_xvsBalanceOfUser(user));
-        Capital memory capital = _capitalForScore(aprInfo.xvsBalanceForScore, borrow, supply, address(vToken));
+        Capital memory capital = _capitalForScore(aprInfo.xvsBalanceForScore, borrow, supply, address(leToken));
 
         aprInfo.capital = capital.capital;
         aprInfo.cappedSupply = capital.cappedSupply;
@@ -736,15 +735,15 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
 
     /**
      * @notice Distributes income from market since last distribution
-     * @param vToken the market for which to distribute the income
+     * @param leToken the market for which to distribute the income
      * @custom:error Throw MarketNotSupported if market is not supported
      */
-    function accrueInterest(address vToken) public {
-        Market storage market = markets[vToken];
+    function accrueInterest(address leToken) public {
+        Market storage market = markets[leToken];
 
         if (!market.exists) revert MarketNotSupported();
 
-        address underlying = _getUnderlying(vToken);
+        address underlying = _getUnderlying(leToken);
 
         IPrimeLiquidityProvider _primeLiquidityProvider = IPrimeLiquidityProvider(primeLiquidityProvider);
         _primeLiquidityProvider.accrueTokens(underlying);
@@ -768,14 +767,14 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
 
     /**
      * @notice Returns boosted interest accrued for a user
-     * @param vToken the market for which to fetch the accrued interest
+     * @param leToken the market for which to fetch the accrued interest
      * @param user the account for which to get the accrued interest
      * @return interestAccrued the number of underlying tokens accrued by the user since the last accrual
      */
-    function getInterestAccrued(address vToken, address user) public returns (uint256) {
-        accrueInterest(vToken);
+    function getInterestAccrued(address leToken, address user) public returns (uint256) {
+        accrueInterest(leToken);
 
-        return _interestAccrued(vToken, user);
+        return _interestAccrued(leToken, user);
     }
 
     /**
@@ -830,10 +829,10 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
     function _calculateScore(address market, address user) internal returns (uint256) {
         uint256 xvsBalanceForScore = _xvsBalanceForScore(_xvsBalanceOfUser(user));
 
-        IVToken vToken = IVToken(market);
-        uint256 borrow = vToken.borrowBalanceStored(user);
-        uint256 exchangeRate = vToken.exchangeRateStored();
-        uint256 balanceOfAccount = vToken.balanceOf(user);
+        ILeToken leToken = ILeToken(market);
+        uint256 borrow = leToken.borrowBalanceStored(user);
+        uint256 exchangeRate = leToken.exchangeRateStored();
+        uint256 balanceOfAccount = leToken.balanceOf(user);
         uint256 supply = (exchangeRate * balanceOfAccount) / EXP_SCALE;
 
         address xvsToken = IXVSVault(xvsVault).xvsAddress();
@@ -851,19 +850,19 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
 
     /**
      * @notice To transfer the accrued interest to user
-     * @param vToken the market for which to claim
+     * @param leToken the market for which to claim
      * @param user the account for which to get the accrued interest
      * @return amount the amount of tokens transferred to the user
      * @custom:event Emits InterestClaimed event
      */
-    function _claimInterest(address vToken, address user) internal returns (uint256) {
-        uint256 amount = getInterestAccrued(vToken, user);
-        amount += interests[vToken][user].accrued;
+    function _claimInterest(address leToken, address user) internal returns (uint256) {
+        uint256 amount = getInterestAccrued(leToken, user);
+        amount += interests[leToken][user].accrued;
 
-        interests[vToken][user].rewardIndex = markets[vToken].rewardIndex;
-        delete interests[vToken][user].accrued;
+        interests[leToken][user].rewardIndex = markets[leToken].rewardIndex;
+        delete interests[leToken][user].accrued;
 
-        address underlying = _getUnderlying(vToken);
+        address underlying = _getUnderlying(leToken);
         IERC20Upgradeable asset = IERC20Upgradeable(underlying);
 
         if (amount > asset.balanceOf(address(this))) {
@@ -873,7 +872,7 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
 
         asset.safeTransfer(user, amount);
 
-        emit InterestClaimed(user, vToken, amount);
+        emit InterestClaimed(user, leToken, amount);
 
         return amount;
     }
@@ -965,16 +964,16 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
     /**
      * @notice Accrue rewards for the user. Must be called before updating score
      * @param user account for which we need to accrue rewards
-     * @param vToken the market for which we need to accrue rewards
+     * @param leToken the market for which we need to accrue rewards
      */
-    function _executeBoost(address user, address vToken) internal {
-        if (!markets[vToken].exists || !tokens[user].exists) {
+    function _executeBoost(address user, address leToken) internal {
+        if (!markets[leToken].exists || !tokens[user].exists) {
             return;
         }
 
-        accrueInterest(vToken);
-        interests[vToken][user].accrued += _interestAccrued(vToken, user);
-        interests[vToken][user].rewardIndex = markets[vToken].rewardIndex;
+        accrueInterest(leToken);
+        interests[leToken][user].accrued += _interestAccrued(leToken, user);
+        interests[leToken][user].rewardIndex = markets[leToken].rewardIndex;
     }
 
     /**
@@ -1064,7 +1063,7 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
      * @param xvs the actual XVS balance of user
      * @param borrow the borrow balance of user
      * @param supply the supply balance of user
-     * @param market the market vToken address
+     * @param market the market leToken address
      * @return capital the capital to use in calculation of score
      */
     function _capitalForScore(
@@ -1111,13 +1110,13 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
 
     /**
      * @notice Calculate the interests accrued by the user in the market, since the last accrual
-     * @param vToken the market for which to calculate the accrued interest
+     * @param leToken the market for which to calculate the accrued interest
      * @param user the user for which to calculate the accrued interest
      * @return interestAccrued the number of underlying tokens accrued by the user since the last accrual
      */
-    function _interestAccrued(address vToken, address user) internal view returns (uint256) {
-        Interest memory interest = interests[vToken][user];
-        uint256 index = markets[vToken].rewardIndex - interest.rewardIndex;
+    function _interestAccrued(address leToken, address user) internal view returns (uint256) {
+        Interest memory interest = interests[leToken][user];
+        uint256 index = markets[leToken].rewardIndex - interest.rewardIndex;
 
         uint256 score = interest.score;
 
@@ -1125,15 +1124,15 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
     }
 
     /**
-     * @notice Returns the underlying token associated with the VToken, or wrapped native token if the market is native market
-     * @param vToken the market whose underlying token will be returned
-     * @return underlying The address of the underlying token associated with the VToken, or the address of the WRAPPED_NATIVE_TOKEN token if the market is NATIVE_MARKET
+     * @notice Returns the underlying token associated with the LeToken, or wrapped native token if the market is native market
+     * @param leToken the market whose underlying token will be returned
+     * @return underlying The address of the underlying token associated with the LeToken, or the address of the WRAPPED_NATIVE_TOKEN token if the market is NATIVE_MARKET
      */
-    function _getUnderlying(address vToken) internal view returns (address) {
-        if (vToken == NATIVE_MARKET) {
+    function _getUnderlying(address leToken) internal view returns (address) {
+        if (leToken == NATIVE_MARKET) {
             return WRAPPED_NATIVE_TOKEN;
         }
-        return IVToken(vToken).underlying();
+        return ILeToken(leToken).underlying();
     }
 
     //////////////////////////////////////////////////
@@ -1142,18 +1141,18 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
 
     /**
      * @notice the total income that's going to be distributed in a year to prime token holders
-     * @param vToken the market for which to fetch the total income that's going to distributed in a year
+     * @param leToken the market for which to fetch the total income that's going to distributed in a year
      * @return amount the total income
      */
-    function incomeDistributionYearly(address vToken) public view returns (uint256 amount) {
+    function incomeDistributionYearly(address leToken) public view returns (uint256 amount) {
         uint256 totalIncomePerBlockOrSecondFromPLP = IPrimeLiquidityProvider(primeLiquidityProvider)
-            .getEffectiveDistributionSpeed(_getUnderlying(vToken));
+            .getEffectiveDistributionSpeed(_getUnderlying(leToken));
         amount = blocksOrSecondsPerYear * totalIncomePerBlockOrSecondFromPLP;
     }
 
     /**
      * @notice used to calculate the supply and borrow APR of the user
-     * @param vToken the market for which to fetch the APR
+     * @param leToken the market for which to fetch the APR
      * @param totalSupply the total token supply of the user
      * @param totalBorrow the total tokens borrowed by the user
      * @param totalCappedSupply the total token capped supply of the user
@@ -1164,7 +1163,7 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
      * @return borrowAPR the borrow APR of the user
      */
     function _calculateUserAPR(
-        address vToken,
+        address leToken,
         uint256 totalSupply,
         uint256 totalBorrow,
         uint256 totalCappedSupply,
@@ -1174,7 +1173,7 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
     ) internal view returns (uint256 supplyAPR, uint256 borrowAPR) {
         if (totalScore == 0) return (0, 0);
 
-        uint256 userYearlyIncome = (userScore * incomeDistributionYearly(vToken)) / totalScore;
+        uint256 userYearlyIncome = (userScore * incomeDistributionYearly(leToken)) / totalScore;
 
         uint256 totalCappedValue = totalCappedSupply + totalCappedBorrow;
 

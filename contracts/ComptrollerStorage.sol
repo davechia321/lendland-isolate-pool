@@ -3,20 +3,20 @@ pragma solidity 0.8.13;
 
 import { ResilientOracleInterface } from "./access-controll/interfaces/OracleInterface.sol";
 
-import { VToken } from "./VToken.sol";
+import { LeToken } from "./LeToken.sol";
 import { RewardsDistributor } from "./Rewards/RewardsDistributor.sol";
 import { IPrime } from "./access-controll/IPrime.sol";
 import { Action } from "./ComptrollerInterface.sol";
 
 /**
  * @title ComptrollerStorage
- * @author Venus
+ * @author LendLand
  * @notice Storage layout for the `Comptroller` contract.
  */
 contract ComptrollerStorage {
     struct LiquidationOrder {
-        VToken vTokenCollateral;
-        VToken vTokenBorrowed;
+        LeToken leTokenCollateral;
+        LeToken leTokenBorrowed;
         uint256 repayAmount;
     }
 
@@ -68,24 +68,24 @@ contract ComptrollerStorage {
     /**
      * @notice Per-account mapping of "assets you are in"
      */
-    mapping(address => VToken[]) public accountAssets;
+    mapping(address => LeToken[]) public accountAssets;
 
     /**
-     * @notice Official mapping of vTokens -> Market metadata
+     * @notice Official mapping of leTokens -> Market metadata
      * @dev Used e.g. to determine if a market is supported
      */
     mapping(address => Market) public markets;
 
     /// @notice A list of all markets
-    VToken[] public allMarkets;
+    LeToken[] public allMarkets;
 
-    /// @notice Borrow caps enforced by borrowAllowed for each vToken address. Defaults to zero which restricts borrowing.
+    /// @notice Borrow caps enforced by borrowAllowed for each leToken address. Defaults to zero which restricts borrowing.
     mapping(address => uint256) public borrowCaps;
 
     /// @notice Minimal collateral required for regular (non-batch) liquidations
     uint256 public minLiquidatableCollateral;
 
-    /// @notice Supply caps enforced by mintAllowed for each vToken address. Defaults to zero which corresponds to minting not allowed
+    /// @notice Supply caps enforced by mintAllowed for each leToken address. Defaults to zero which corresponds to minting not allowed
     mapping(address => uint256) public supplyCaps;
 
     /// @notice True if a certain action is paused on a certain market

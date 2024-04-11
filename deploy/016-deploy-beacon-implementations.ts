@@ -2,7 +2,7 @@ import { ethers } from "hardhat";
 import { DeployFunction } from "hardhat-deploy/types";
 import { HardhatRuntimeEnvironment } from "hardhat/types";
 
-// This deploy script deploys implementations for Comptroller and/or VToken that should be updated through a VIP afterwards
+// This deploy script deploys implementations for Comptroller and/or LeToken that should be updated through a VIP afterwards
 const func: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
   const { deployments, getNamedAccounts } = hre;
   const { deploy } = deployments;
@@ -18,9 +18,9 @@ const func: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
     autoMine: true,
   })
 
-  // VToken Implementation
-  await deploy("VTokenImpl", {
-    contract: "VToken",
+  // LeToken Implementation
+  await deploy("LeTokenImpl", {
+    contract: "LeToken",
     from: deployer,
     args: [],
     log: true,

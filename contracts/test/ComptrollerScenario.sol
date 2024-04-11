@@ -2,7 +2,7 @@
 pragma solidity ^0.8.10;
 
 import { Comptroller } from "../Comptroller.sol";
-import { VToken } from "../VToken.sol";
+import { LeToken } from "../LeToken.sol";
 
 contract ComptrollerScenario is Comptroller {
     uint256 public blockNumber;
@@ -19,11 +19,11 @@ contract ComptrollerScenario is Comptroller {
         blockNumber = number;
     }
 
-    function unlist(VToken vToken) public {
-        markets[address(vToken)].isListed = false;
+    function unlist(LeToken leToken) public {
+        markets[address(leToken)].isListed = false;
     }
 
-    function membershipLength(VToken vToken) public view returns (uint256) {
-        return accountAssets[address(vToken)].length;
+    function membershipLength(LeToken leToken) public view returns (uint256) {
+        return accountAssets[address(leToken)].length;
     }
 }

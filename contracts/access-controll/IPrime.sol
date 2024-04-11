@@ -4,7 +4,7 @@ import { PrimeStorageV1 } from "./PrimeStorage.sol";
 
 /**
  * @title IPrime
- * @author Venus
+ * @author LendLand
  * @notice Interface for Prime Token
  */
 interface IPrime {
@@ -66,7 +66,7 @@ interface IPrime {
 
     /**
      * @notice Update multipliers for a market
-     * @param market address of the market vToken
+     * @param market address of the market leToken
      * @param supplyMultiplier new supply multiplier for the market, scaled by 1e18
      * @param borrowMultiplier new borrow multiplier for the market, scaled by 1e18
      */
@@ -75,7 +75,7 @@ interface IPrime {
     /**
      * @notice Add a market to prime program
      * @param comptroller address of the comptroller
-     * @param market address of the market vToken
+     * @param market address of the market leToken
      * @param supplyMultiplier the multiplier for supply cap. It should be converted to 1e18
      * @param borrowMultiplier the multiplier for borrow cap. It should be converted to 1e18
      */
@@ -131,32 +131,32 @@ interface IPrime {
 
     /**
      * @notice For user to claim boosted yield
-     * @param vToken the market for which claim the accrued interest
+     * @param leToken the market for which claim the accrued interest
      * @return amount the amount of tokens transferred to the user
      */
-    function claimInterest(address vToken) external returns (uint256);
+    function claimInterest(address leToken) external returns (uint256);
 
     /**
      * @notice For user to claim boosted yield
-     * @param vToken the market for which claim the accrued interest
+     * @param leToken the market for which claim the accrued interest
      * @param user the user for which to claim the accrued interest
      * @return amount the amount of tokens transferred to the user
      */
-    function claimInterest(address vToken, address user) external returns (uint256);
+    function claimInterest(address leToken, address user) external returns (uint256);
 
     /**
      * @notice Distributes income from market since last distribution
-     * @param vToken the market for which to distribute the income
+     * @param leToken the market for which to distribute the income
      */
-    function accrueInterest(address vToken) external;
+    function accrueInterest(address leToken) external;
 
     /**
      * @notice Returns boosted interest accrued for a user
-     * @param vToken the market for which to fetch the accrued interest
+     * @param leToken the market for which to fetch the accrued interest
      * @param user the account for which to get the accrued interest
      * @return interestAccrued the number of underlying tokens accrued by the user since the last accrual
      */
-    function getInterestAccrued(address vToken, address user) external returns (uint256);
+    function getInterestAccrued(address leToken, address user) external returns (uint256);
 
     /**
      * @notice Retrieves an array of all available markets
@@ -198,10 +198,10 @@ interface IPrime {
 
     /**
      * @notice the total income that's going to be distributed in a year to prime token holders
-     * @param vToken the market for which to fetch the total income that's going to distributed in a year
+     * @param leToken the market for which to fetch the total income that's going to distributed in a year
      * @return amount the total income
      */
-    function incomeDistributionYearly(address vToken) external view returns (uint256 amount);
+    function incomeDistributionYearly(address leToken) external view returns (uint256 amount);
 
     /**
      * @notice Returns if user is a prime holder

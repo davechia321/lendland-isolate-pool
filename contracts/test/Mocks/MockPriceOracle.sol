@@ -5,7 +5,7 @@ import { ResilientOracleInterface } from "../../access-controll/interfaces/Oracl
 import { BinanceOracle } from "../../access-controll/BinanceOracle.sol";
 import { ChainlinkOracle } from "../../access-controll/ChainlinkOracle.sol";
 import { ProtocolShareReserve } from "../../access-controll/ProtocolShareReserve.sol";
-import { VToken } from "../../VToken.sol";
+import { LeToken } from "../../LeToken.sol";
 
 contract MockPriceOracle is ResilientOracleInterface {
     mapping(address => uint256) public assetPrices;
@@ -19,7 +19,7 @@ contract MockPriceOracle is ResilientOracleInterface {
     }
 
     // solhint-disable-next-line no-empty-blocks
-    function updatePrice(address vToken) external override {}
+    function updatePrice(address leToken) external override {}
 
     // solhint-disable-next-line no-empty-blocks
     function updateAssetPrice(address asset) external override {}
@@ -29,7 +29,7 @@ contract MockPriceOracle is ResilientOracleInterface {
     }
 
     //https://compound.finance/docs/prices
-    function getUnderlyingPrice(address vToken) public view override returns (uint256) {
-        return assetPrices[VToken(vToken).underlying()];
+    function getUnderlyingPrice(address leToken) public view override returns (uint256) {
+        return assetPrices[LeToken(leToken).underlying()];
     }
 }

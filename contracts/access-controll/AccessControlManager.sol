@@ -5,12 +5,11 @@ import "./IAccessControlManagerV8.sol";
 
 /**
  * @title AccessControlManager
- * @author Venus
- * @dev This contract is a wrapper of OpenZeppelin AccessControl extending it in a way to standartize access control within Venus Smart Contract Ecosystem.
- * @notice Access control plays a crucial role in the Venus governance model. It is used to restrict functions so that they can only be called from one
+ * @author LendLand
+ * @dev This contract is a wrapper of OpenZeppelin AccessControl extending it in a way to standartize access control within LendLand Smart Contract Ecosystem.
+ * @notice Access control plays a crucial role in the LendLand governance model. It is used to restrict functions so that they can only be called from one
  * account or list of accounts (EOA or Contract Accounts).
  *
- * The implementation of `AccessControlManager`(https://github.com/VenusProtocol/governance-contracts/blob/main/contracts/Governance/AccessControlManager.sol)
  * inherits the [Open Zeppelin AccessControl](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/master/contracts/access/AccessControl.sol)
  * contract as a base for role management logic. There are two role types: admin and granular permissions.
  * 
@@ -35,14 +34,14 @@ import "./IAccessControlManagerV8.sol";
  * 
  * ## Protocol Integration
  * 
- * All restricted functions in Venus Protocol use a hook to ACM in order to check if the caller has the right permission to call the guarded function.
+ * All restricted functions in LendLand Protocol use a hook to ACM in order to check if the caller has the right permission to call the guarded function.
  * `AccessControlledV5` and `AccessControlledV8` abstract contract makes this integration easier. They call ACM's external method
  * `isAllowedToCall(address caller, string functionSig)`. Here is an example of how `setCollateralFactor` function in `Comptroller` is integrated with ACM:
 
 ```
     contract Comptroller is [...] AccessControlledV8 {
         [...]
-        function setCollateralFactor(VToken vToken, uint256 newCollateralFactorMantissa, uint256 newLiquidationThresholdMantissa) external {
+        function setCollateralFactor(LeToken leToken, uint256 newCollateralFactorMantissa, uint256 newLiquidationThresholdMantissa) external {
             _checkAccessAllowed("setCollateralFactor(address,uint256,uint256)");
             [...]
         }

@@ -3,14 +3,14 @@ pragma solidity 0.8.13;
 
 /**
  * @title PoolRegistryInterface
- * @author Venus
+ * @author LendLand
  * @notice Interface implemented by `PoolRegistry`.
  */
 interface PoolRegistryInterface {
     /**
-     * @notice Struct for a Venus interest rate pool.
+     * @notice Struct for a LendLand interest rate pool.
      */
-    struct VenusPool {
+    struct LendLandPool {
         string name;
         address creator;
         address comptroller;
@@ -19,5 +19,5 @@ interface PoolRegistryInterface {
     }
 
     /// @notice Get a pool by comptroller address
-    function getPoolByComptroller(address comptroller) external view returns (VenusPool memory);
+    function getPoolByComptroller(address comptroller) external view returns (LendLandPool memory);
 }

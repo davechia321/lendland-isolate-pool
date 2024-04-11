@@ -58,7 +58,7 @@ const globalConfig: DeploymentConfig = {
 			tokenAddress: ethers.constants.AddressZero,
 		}, {
 			isMock: true,
-			name: "Venus",
+			name: "LendLand",
 			symbol: "XVS",
 			decimals: 18,
 			tokenAddress: ethers.constants.AddressZero,
@@ -83,9 +83,9 @@ const globalConfig: DeploymentConfig = {
 			closeFactor: convertToUnit(0.05, 18),
 			liquidationIncentive: convertToUnit(1, 18),
 			minLiquidatableCollateral: convertToUnit(100, 18),
-			vtokens: [
+			letokens: [
 				{
-					name: "Venus BNX",
+					name: "LendLand BNX",
 					asset: "BNX",
 					symbol: "vBNX",
 					rateModel: InterestRateModels.JumpRate.toString(),
@@ -99,10 +99,10 @@ const globalConfig: DeploymentConfig = {
 					initialSupply: convertToUnit(10, 18),
 					supplyCap: convertToUnit(932019, 18),
 					borrowCap: convertToUnit(478980, 18),
-					vTokenReceiver: "account:deployer",
+					leTokenReceiver: "account:deployer",
 					reduceReservesBlockDelta: "100",
 				}, {
-					name: "Venus BTCB",
+					name: "LendLand BTCB",
 					asset: "BTCB",
 					symbol: "vBTCB",
 					rateModel: InterestRateModels.JumpRate.toString(),
@@ -116,7 +116,7 @@ const globalConfig: DeploymentConfig = {
 					initialSupply: convertToUnit(10, 18),
 					supplyCap: convertToUnit(1000, 18),
 					borrowCap: convertToUnit(1000, 18),
-					vTokenReceiver: "account:deployer",
+					leTokenReceiver: "account:deployer",
 					reduceReservesBlockDelta: "100",
 				},
 			],

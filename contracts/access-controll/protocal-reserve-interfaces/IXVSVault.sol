@@ -2,7 +2,7 @@
 pragma solidity 0.8.13;
 
 /// @title IXVSVaultProxy
-/// @author Venus
+/// @author LendLand
 /// @notice Interface implemented by `XVSVault`.
 interface IXVSVault {
     function xvsStore() external view returns (address);

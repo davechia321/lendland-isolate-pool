@@ -53,7 +53,7 @@ export const getUnregisteredPools = async (poolConfig: PoolConfig[], hre: Hardha
   return poolConfig.filter((_, idx: number) => !isRegistered[idx]);
 }
 
-export const getUnregisteredVTokens = async (poolConfig: PoolConfig[], hre: HardhatRuntimeEnvironment): Promise<PoolConfig[]> => {
+export const getUnregisteredLeTokens = async (poolConfig: PoolConfig[], hre: HardhatRuntimeEnvironment): Promise<PoolConfig[]> => {
   const { deployments } = hre;
   const registry = await ethers.getContract("PoolRegistry");
   const registeredPools = await registry.getAllPools();
@@ -64,7 +64,7 @@ export const getUnregisteredVTokens = async (poolConfig: PoolConfig[], hre: Hard
     }),
   )
 
-  const registeredVTokens = (
+  const registeredLeTokens = (
     await Promise.all(
       comptrollers.map(async (comptroller: Comptroller) => {
         return comptroller.getAllMarkets();
@@ -75,16 +75,16 @@ export const getUnregisteredVTokens = async (poolConfig: PoolConfig[], hre: Hard
   return Promise.all(
     poolConfig.map(async (pool: PoolConfig) => {
       const isRegistered = await Promise.all(
-        pool.vtokens.map(async (vTokenConfig: VTokenConfig) => {
-          const vToken = await deployments.getOrNull(`VToken_${vTokenConfig.name}`);
-          if (!vToken) {
-            // If the VToken deployment doesn't exist, it's not registered
+        pool.letokens.map(async (leTokenConfig: LeTokenConfig) => {
+          const leToken = await deployments.getOrNull(`LeToken_${leTokenConfig.name}`);
+          if (!leToken) {
+            // If the LeToken deployment doesn't exist, it's not registered
             return false;
           }
-          return registeredVTokens.includes(vToken.address);
+          return registeredLeTokens.includes(leToken.address);
         }),
       );
-      return { ...pool, vtokens: pool.vtokens.filter((_, idx: number) => !isRegistered[idx]) };
+      return { ...pool, letokens: pool.letokens.filter((_, idx: number) => !isRegistered[idx]) };
     }),
   )
 }

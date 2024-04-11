@@ -8,7 +8,7 @@ import { SafeERC20Upgradeable } from "@openzeppelin/contracts-upgradeable/token/
 
 /**
  * @title TokenDebtTracker
- * @author Venus
+ * @author LendLand
  * @notice TokenDebtTracker is an abstract contract that handles transfers _out_ of the inheriting contract.
  * If there is an error transferring out (due to any reason, e.g. the token contract restricted the user from
  * receiving incoming transfers), the amount is recorded as a debt that can be claimed later.

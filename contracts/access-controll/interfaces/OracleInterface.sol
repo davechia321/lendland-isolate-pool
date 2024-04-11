@@ -6,11 +6,11 @@ interface OracleInterface {
 }
 
 interface ResilientOracleInterface is OracleInterface {
-    function updatePrice(address vToken) external;
+    function updatePrice(address leToken) external;
 
     function updateAssetPrice(address asset) external;
 
-    function getUnderlyingPrice(address vToken) external view returns (uint256);
+    function getUnderlyingPrice(address leToken) external view returns (uint256);
 }
 
 interface TwapInterface is OracleInterface {

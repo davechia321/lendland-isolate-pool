@@ -7,12 +7,12 @@ import { ReentrancyGuard } from "@openzeppelin/contracts/security/ReentrancyGuar
 
 import { IWrappedNative } from "./Interfaces/IWrappedNative.sol";
 import { INativeTokenGateway } from "./INativeTokenGateway.sol";
-import { IVToken } from "./Interfaces/IVToken.sol";
+import { ILeToken } from "./Interfaces/ILeToken.sol";
 
 /**
  * @title NativeTokenGateway
- * @author Venus
- * @notice NativeTokenGateway contract facilitates interactions with a vToken market for native tokens (Native or wNativeToken)
+ * @author LendLand
+ * @notice NativeTokenGateway contract facilitates interactions with a leToken market for native tokens (Native or wNativeToken)
  */
 contract NativeTokenGateway is INativeTokenGateway, Ownable2Step, ReentrancyGuard {
     using SafeERC20 for IERC20;
@@ -25,13 +25,13 @@ contract NativeTokenGateway is INativeTokenGateway, Ownable2Step, ReentrancyGuar
     /**
      * @notice Address of wrapped native token market
      */
-    IVToken public immutable vWNativeToken;
+    ILeToken public immutable vWNativeToken;
 
     /**
      * @notice Constructor for NativeTokenGateway
      * @param vWrappedNativeToken Address of wrapped native token market
      */
-    constructor(IVToken vWrappedNativeToken) {
+    constructor(ILeToken vWrappedNativeToken) {
         ensureNonzeroAddress(address(vWrappedNativeToken));
 
         vWNativeToken = vWrappedNativeToken;
@@ -170,8 +170,8 @@ contract NativeTokenGateway is INativeTokenGateway, Ownable2Step, ReentrancyGuar
     /**
      * @dev Redeems tokens, unwrap them to Native Token, and send to the user
      * This function is internally called by `redeemUnderlyingAndUnwrap` and `redeemAndUnwrap`
-     * @param redeemTokens The amount of tokens to be redeemed. This can refer to either the underlying tokens directly or their equivalent vTokens
-     * @param isUnderlying A boolean flag indicating whether the redemption is for underlying tokens directly (`true`) or for their equivalent vTokens (`false`).
+     * @param redeemTokens The amount of tokens to be redeemed. This can refer to either the underlying tokens directly or their equivalent leTokens
+     * @param isUnderlying A boolean flag indicating whether the redemption is for underlying tokens directly (`true`) or for their equivalent leTokens (`false`).
      * @custom:error ZeroValueNotAllowed is thrown if redeemTokens is zero
      * @custom:event TokensRedeemedAndUnwrapped is emitted when assets are redeemed from a market and unwrapped
      */

@@ -12,6 +12,7 @@ import "hardhat-deploy";
 import "hardhat-gas-reporter";
 import "solidity-coverage";
 import "solidity-docgen";
+import "hardhat-contract-sizer";
 
 const config: HardhatUserConfig = {
   gasReporter: {

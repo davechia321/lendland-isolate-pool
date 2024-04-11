@@ -7,7 +7,7 @@ import { SafeERC20Upgradeable } from "@openzeppelin/contracts-upgradeable/token/
 import { AccessControlledV8 } from "./access-controll/AccessControlledV8.sol";
 import { IProtocolShareReserve } from "./access-controll/IProtocolShareReserve.sol";
 
-import { VTokenInterface } from "./VTokenInterfaces.sol";
+import { LeTokenInterface } from "./LeTokenInterfaces.sol";
 import { ComptrollerInterface, ComptrollerViewInterface } from "./ComptrollerInterface.sol";
 import { TokenErrorReporter } from "./ErrorReporter.sol";
 import { InterestRateModel } from "./InterestRateModel.sol";
@@ -15,35 +15,35 @@ import { ExponentialNoError } from "./ExponentialNoError.sol";
 import { ensureNonzeroAddress } from "./lib/validators.sol";
 
 /**
- * @title VToken
- * @author Venus
- * @notice Each asset that is supported by a pool is integrated through an instance of the `VToken` contract. As outlined in the protocol overview,
- * each isolated pool creates its own `vToken` corresponding to an asset. Within a given pool, each included `vToken` is referred to as a market of
+ * @title LeToken
+ * @author LendLand
+ * @notice Each asset that is supported by a pool is integrated through an instance of the `LeToken` contract. As outlined in the protocol overview,
+ * each isolated pool creates its own `leToken` corresponding to an asset. Within a given pool, each included `leToken` is referred to as a market of
  * the pool. The main actions a user regularly interacts with in a market are:
 
-- mint/redeem of vTokens;
-- transfer of vTokens;
+- mint/redeem of leTokens;
+- transfer of leTokens;
 - borrow/repay a loan on an underlying asset;
 - liquidate a borrow or liquidate/heal an account.
 
- * A user supplies the underlying asset to a pool by minting `vTokens`, where the corresponding `vToken` amount is determined by the `exchangeRate`.
+ * A user supplies the underlying asset to a pool by minting `leTokens`, where the corresponding `leToken` amount is determined by the `exchangeRate`.
  * The `exchangeRate` will change over time, dependent on a number of factors, some of which accrue interest. Additionally, once users have minted
- * `vToken` in a pool, they can borrow any asset in the isolated pool by using their `vToken` as collateral. In order to borrow an asset or use a `vToken`
- * as collateral, the user must be entered into each corresponding market (else, the `vToken` will not be considered collateral for a borrow). Note that
+ * `leToken` in a pool, they can borrow any asset in the isolated pool by using their `leToken` as collateral. In order to borrow an asset or use a `leToken`
+ * as collateral, the user must be entered into each corresponding market (else, the `leToken` will not be considered collateral for a borrow). Note that
  * a user may borrow up to a portion of their collateral determined by the market’s collateral factor. However, if their borrowed amount exceeds an amount
  * calculated using the market’s corresponding liquidation threshold, the borrow is eligible for liquidation. When a user repays a borrow, they must also
  * pay off interest accrued on the borrow.
  * 
- * The Venus protocol includes unique mechanisms for healing an account and liquidating an account. These actions are performed in the `Comptroller`
+ * The LendLand protocol includes unique mechanisms for healing an account and liquidating an account. These actions are performed in the `Comptroller`
  * and consider all borrows and collateral for which a given account is entered within a market. These functions may only be called on an account with a
  * total collateral amount that is no larger than a universal `minLiquidatableCollateral` value, which is used for all markets within a `Comptroller`.
- * Both functions settle all of an account’s borrows, but `healAccount()` may add `badDebt` to a vToken. For more detail, see the description of
+ * Both functions settle all of an account’s borrows, but `healAccount()` may add `badDebt` to a leToken. For more detail, see the description of
  * `healAccount()` and `liquidateAccount()` in the `Comptroller` summary section below.
  */
-contract VToken is
+contract LeToken is
     Ownable2StepUpgradeable,
     AccessControlledV8,
-    VTokenInterface,
+    LeTokenInterface,
     ExponentialNoError,
     TokenErrorReporter
 {
@@ -246,10 +246,10 @@ contract VToken is
     }
 
     /**
-     * @notice Sender supplies assets into the market and receives vTokens in exchange
+     * @notice Sender supplies assets into the market and receives leTokens in exchange
      * @dev Accrues interest whether or not the operation succeeds, unless reverted
      * @param mintAmount The amount of the underlying asset to supply
-     * @return error Always NO_ERROR for compatibility with Venus core tooling
+     * @return error Always NO_ERROR for compatibility with LendLand core tooling
      * @custom:event Emits Mint and Transfer events; may emit AccrueInterest
      * @custom:access Not restricted
      */
@@ -261,11 +261,11 @@ contract VToken is
     }
 
     /**
-     * @notice Sender calls on-behalf of minter. minter supplies assets into the market and receives vTokens in exchange
+     * @notice Sender calls on-behalf of minter. minter supplies assets into the market and receives leTokens in exchange
      * @dev Accrues interest whether or not the operation succeeds, unless reverted
      * @param minter User whom the supply will be attributed to
      * @param mintAmount The amount of the underlying asset to supply
-     * @return error Always NO_ERROR for compatibility with Venus core tooling
+     * @return error Always NO_ERROR for compatibility with LendLand core tooling
      * @custom:event Emits Mint and Transfer events; may emit AccrueInterest
      * @custom:access Not restricted
      * @custom:error ZeroAddressNotAllowed is thrown when minter address is zero
@@ -280,10 +280,10 @@ contract VToken is
     }
 
     /**
-     * @notice Sender redeems vTokens in exchange for the underlying asset
+     * @notice Sender redeems leTokens in exchange for the underlying asset
      * @dev Accrues interest whether or not the operation succeeds, unless reverted
-     * @param redeemTokens The number of vTokens to redeem into underlying
-     * @return error Always NO_ERROR for compatibility with Venus core tooling
+     * @param redeemTokens The number of leTokens to redeem into underlying
+     * @return error Always NO_ERROR for compatibility with LendLand core tooling
      * @custom:event Emits Redeem and Transfer events; may emit AccrueInterest
      * @custom:error RedeemTransferOutNotPossible is thrown when the protocol has insufficient cash
      * @custom:access Not restricted
@@ -300,8 +300,8 @@ contract VToken is
      *   for senders, explicitly marked as delegates of the supplier using `comptroller.updateDelegate`
      * @dev Accrues interest whether or not the operation succeeds, unless reverted
      * @param redeemer The user on behalf of whom to redeem
-     * @param redeemTokens The number of vTokens to redeem into underlying
-     * @return error Always NO_ERROR for compatibility with Venus core tooling
+     * @param redeemTokens The number of leTokens to redeem into underlying
+     * @return error Always NO_ERROR for compatibility with LendLand core tooling
      * @custom:error InsufficientRedeemApproval is thrown when sender is not approved by the redeemer for the given amount
      * @custom:error RedeemTransferOutNotPossible is thrown when the protocol has insufficient cash
      * @custom:event Emits Redeem and Transfer events; may emit AccrueInterest
@@ -317,10 +317,10 @@ contract VToken is
     }
 
     /**
-     * @notice Sender redeems vTokens in exchange for a specified amount of underlying asset
+     * @notice Sender redeems leTokens in exchange for a specified amount of underlying asset
      * @dev Accrues interest whether or not the operation succeeds, unless reverted
-     * @param redeemAmount The amount of underlying to receive from redeeming vTokens
-     * @return error Always NO_ERROR for compatibility with Venus core tooling
+     * @param redeemAmount The amount of underlying to receive from redeeming leTokens
+     * @return error Always NO_ERROR for compatibility with LendLand core tooling
      */
     function redeemUnderlying(uint256 redeemAmount) external override nonReentrant returns (uint256) {
         accrueInterest();
@@ -334,8 +334,8 @@ contract VToken is
      *   for senders, explicitly marked as delegates of the supplier using `comptroller.updateDelegate`
      * @dev Accrues interest whether or not the operation succeeds, unless reverted
      * @param redeemer, on behalf of whom to redeem
-     * @param redeemAmount The amount of underlying to receive from redeeming vTokens
-     * @return error Always NO_ERROR for compatibility with Venus core tooling
+     * @param redeemAmount The amount of underlying to receive from redeeming leTokens
+     * @return error Always NO_ERROR for compatibility with LendLand core tooling
      * @custom:error InsufficientRedeemApproval is thrown when sender is not approved by the redeemer for the given amount
      * @custom:event Emits Redeem and Transfer events; may emit AccrueInterest
      * @custom:access Not restricted
@@ -355,7 +355,7 @@ contract VToken is
     /**
      * @notice Sender borrows assets from the protocol to their own address
      * @param borrowAmount The amount of the underlying asset to borrow
-     * @return error Always NO_ERROR for compatibility with Venus core tooling
+     * @return error Always NO_ERROR for compatibility with LendLand core tooling
      * @custom:event Emits Borrow event; may emit AccrueInterest
      * @custom:error BorrowCashNotAvailable is thrown when the protocol has insufficient cash
      * @custom:access Not restricted
@@ -372,7 +372,7 @@ contract VToken is
      *   for senders, explicitly marked as delegates of the borrower using `comptroller.updateDelegate`
      * @param borrower The borrower, on behalf of whom to borrow
      * @param borrowAmount The amount of the underlying asset to borrow
-     * @return error Always NO_ERROR for compatibility with Venus core tooling
+     * @return error Always NO_ERROR for compatibility with LendLand core tooling
      * @custom:error DelegateNotApproved is thrown if caller is not approved delegate
      * @custom:error BorrowCashNotAvailable is thrown when the protocol has insufficient cash
      * @custom:event Emits Borrow event; may emit AccrueInterest
@@ -389,7 +389,7 @@ contract VToken is
     /**
      * @notice Sender repays their own borrow
      * @param repayAmount The amount to repay, or type(uint256).max for the full outstanding amount
-     * @return error Always NO_ERROR for compatibility with Venus core tooling
+     * @return error Always NO_ERROR for compatibility with LendLand core tooling
      * @custom:event Emits RepayBorrow event; may emit AccrueInterest
      * @custom:access Not restricted
      */
@@ -404,7 +404,7 @@ contract VToken is
      * @notice Sender repays a borrow belonging to borrower
      * @param borrower the account with the debt being payed off
      * @param repayAmount The amount to repay, or type(uint256).max for the full outstanding amount
-     * @return error Always NO_ERROR for compatibility with Venus core tooling
+     * @return error Always NO_ERROR for compatibility with LendLand core tooling
      * @custom:event Emits RepayBorrow event; may emit AccrueInterest
      * @custom:access Not restricted
      */
@@ -418,13 +418,13 @@ contract VToken is
     /**
      * @notice The sender liquidates the borrowers collateral.
      *  The collateral seized is transferred to the liquidator.
-     * @param borrower The borrower of this vToken to be liquidated
+     * @param borrower The borrower of this leToken to be liquidated
      * @param repayAmount The amount of the underlying borrowed asset to repay
-     * @param vTokenCollateral The market in which to seize collateral from the borrower
-     * @return error Always NO_ERROR for compatibility with Venus core tooling
+     * @param leTokenCollateral The market in which to seize collateral from the borrower
+     * @return error Always NO_ERROR for compatibility with LendLand core tooling
      * @custom:event Emits LiquidateBorrow event; may emit AccrueInterest
-     * @custom:error LiquidateAccrueCollateralInterestFailed is thrown when it is not possible to accrue interest on the collateral vToken
-     * @custom:error LiquidateCollateralFreshnessCheck is thrown when interest has not been accrued on the collateral vToken
+     * @custom:error LiquidateAccrueCollateralInterestFailed is thrown when it is not possible to accrue interest on the collateral leToken
+     * @custom:error LiquidateCollateralFreshnessCheck is thrown when interest has not been accrued on the collateral leToken
      * @custom:error LiquidateLiquidatorIsBorrower is thrown when trying to liquidate self
      * @custom:error LiquidateCloseAmountIsZero is thrown when repayment amount is zero
      * @custom:error LiquidateCloseAmountIsUintMax is thrown when repayment amount is UINT_MAX
@@ -433,9 +433,9 @@ contract VToken is
     function liquidateBorrow(
         address borrower,
         uint256 repayAmount,
-        VTokenInterface vTokenCollateral
+        LeTokenInterface leTokenCollateral
     ) external override returns (uint256) {
-        _liquidateBorrow(msg.sender, borrower, repayAmount, vTokenCollateral, false);
+        _liquidateBorrow(msg.sender, borrower, repayAmount, leTokenCollateral, false);
         return NO_ERROR;
     }
 
@@ -481,7 +481,7 @@ contract VToken is
      * @dev Gracefully return if reserves already reduced in accrueInterest
      * @param reduceAmount Amount of reduction to reserves
      * @custom:event Emits ReservesReduced event; may emit AccrueInterest
-     * @custom:error ReduceReservesCashNotAvailable is thrown when the vToken does not have sufficient cash
+     * @custom:error ReduceReservesCashNotAvailable is thrown when the leToken does not have sufficient cash
      * @custom:error ReduceReservesCashValidation is thrown when trying to withdraw more cash than the reserves have
      * @custom:access Not restricted
      */
@@ -566,7 +566,7 @@ contract VToken is
             totalBorrowsNew = totalBorrowsNew - badDebtDelta;
             badDebt = badDebtNew;
 
-            // We treat healing as "repayment", where vToken is the payer
+            // We treat healing as "repayment", where leToken is the payer
             emit RepayBorrow(address(this), borrower, badDebtDelta, 0, totalBorrowsNew);
             emit BadDebtIncreased(borrower, badDebtDelta, badDebtOld, badDebtNew);
         }
@@ -582,15 +582,15 @@ contract VToken is
      * @notice The extended version of liquidations, callable only by Comptroller. May skip
      *  the close factor check. The collateral seized is transferred to the liquidator.
      * @param liquidator The address repaying the borrow and seizing collateral
-     * @param borrower The borrower of this vToken to be liquidated
+     * @param borrower The borrower of this leToken to be liquidated
      * @param repayAmount The amount of the underlying borrowed asset to repay
-     * @param vTokenCollateral The market in which to seize collateral from the borrower
+     * @param leTokenCollateral The market in which to seize collateral from the borrower
      * @param skipLiquidityCheck If set to true, allows to liquidate up to 100% of the borrow
      *   regardless of the account liquidity
      * @custom:event Emits LiquidateBorrow event; may emit AccrueInterest
      * @custom:error ForceLiquidateBorrowUnauthorized is thrown when the request does not come from Comptroller
-     * @custom:error LiquidateAccrueCollateralInterestFailed is thrown when it is not possible to accrue interest on the collateral vToken
-     * @custom:error LiquidateCollateralFreshnessCheck is thrown when interest has not been accrued on the collateral vToken
+     * @custom:error LiquidateAccrueCollateralInterestFailed is thrown when it is not possible to accrue interest on the collateral leToken
+     * @custom:error LiquidateCollateralFreshnessCheck is thrown when interest has not been accrued on the collateral leToken
      * @custom:error LiquidateLiquidatorIsBorrower is thrown when trying to liquidate self
      * @custom:error LiquidateCloseAmountIsZero is thrown when repayment amount is zero
      * @custom:error LiquidateCloseAmountIsUintMax is thrown when repayment amount is UINT_MAX
@@ -600,22 +600,22 @@ contract VToken is
         address liquidator,
         address borrower,
         uint256 repayAmount,
-        VTokenInterface vTokenCollateral,
+        LeTokenInterface leTokenCollateral,
         bool skipLiquidityCheck
     ) external override {
         if (msg.sender != address(comptroller)) {
             revert ForceLiquidateBorrowUnauthorized();
         }
-        _liquidateBorrow(liquidator, borrower, repayAmount, vTokenCollateral, skipLiquidityCheck);
+        _liquidateBorrow(liquidator, borrower, repayAmount, leTokenCollateral, skipLiquidityCheck);
     }
 
     /**
      * @notice Transfers collateral tokens (this market) to the liquidator.
-     * @dev Will fail unless called by another vToken during the process of liquidation.
-     *  It's absolutely critical to use msg.sender as the borrowed vToken and not a parameter.
+     * @dev Will fail unless called by another leToken during the process of liquidation.
+     *  It's absolutely critical to use msg.sender as the borrowed leToken and not a parameter.
      * @param liquidator The account receiving seized collateral
      * @param borrower The account having collateral seized
-     * @param seizeTokens The number of vTokens to seize
+     * @param seizeTokens The number of leTokens to seize
      * @custom:event Emits Transfer, ReservesAdded events
      * @custom:error LiquidateSeizeLiquidatorIsBorrower is thrown when trying to liquidate self
      * @custom:access Not restricted
@@ -668,8 +668,8 @@ contract VToken is
      * @custom:access Only Governance
      */
     function sweepToken(IERC20Upgradeable token) external override {
-        require(msg.sender == owner(), "VToken::sweepToken: only admin can sweep tokens");
-        require(address(token) != underlying, "VToken::sweepToken: can not sweep underlying token");
+        require(msg.sender == owner(), "LeToken::sweepToken: only admin can sweep tokens");
+        require(address(token) != underlying, "LeToken::sweepToken: can not sweep underlying token");
         uint256 balance = token.balanceOf(address(this));
         token.safeTransfer(owner(), balance);
 
@@ -711,8 +711,8 @@ contract VToken is
      * @notice Get a snapshot of the account's balances, and the cached exchange rate
      * @dev This is used by comptroller to more efficiently perform liquidity checks.
      * @param account Address of the account to snapshot
-     * @return error Always NO_ERROR for compatibility with Venus core tooling
-     * @return vTokenBalance User's balance of vTokens
+     * @return error Always NO_ERROR for compatibility with LendLand core tooling
+     * @return leTokenBalance User's balance of leTokens
      * @return borrowBalance Amount owed in terms of underlying
      * @return exchangeRate Stored exchange rate
      */
@@ -722,13 +722,13 @@ contract VToken is
         external
         view
         override
-        returns (uint256 error, uint256 vTokenBalance, uint256 borrowBalance, uint256 exchangeRate)
+        returns (uint256 error, uint256 leTokenBalance, uint256 borrowBalance, uint256 exchangeRate)
     {
         return (NO_ERROR, accountTokens[account], _borrowBalanceStored(account), _exchangeRateStored());
     }
 
     /**
-     * @notice Get cash balance of this vToken in the underlying asset
+     * @notice Get cash balance of this leToken in the underlying asset
      * @return cash The quantity of underlying asset owned by this contract
      */
     function getCash() external view override returns (uint256) {
@@ -736,7 +736,7 @@ contract VToken is
     }
 
     /**
-     * @notice Returns the current per-block borrow interest rate for this vToken
+     * @notice Returns the current per-block borrow interest rate for this leToken
      * @return rate The borrow interest rate per block, scaled by 1e18
      */
     function borrowRatePerBlock() external view override returns (uint256) {
@@ -768,7 +768,7 @@ contract VToken is
     }
 
     /**
-     * @notice Calculates the exchange rate from the underlying to the VToken
+     * @notice Calculates the exchange rate from the underlying to the LeToken
      * @dev This function does not accrue interest before calculating the exchange rate
      * @return exchangeRate Calculated exchange rate scaled by 1e18
      */
@@ -863,7 +863,7 @@ contract VToken is
     }
 
     /**
-     * @notice User supplies assets into the market and receives vTokens in exchange
+     * @notice User supplies assets into the market and receives leTokens in exchange
      * @dev Assumes interest has already been accrued up to the current block
      * @param payer The address of the account which is sending the assets for supply
      * @param minter The address of the account which is supplying the assets
@@ -888,20 +888,20 @@ contract VToken is
          *  We call `_doTransferIn` for the minter and the mintAmount.
          *  `_doTransferIn` reverts if anything goes wrong, since we can't be sure if
          *  side-effects occurred. The function returns the amount actually transferred,
-         *  in case of a fee. On success, the vToken holds an additional `actualMintAmount`
+         *  in case of a fee. On success, the leToken holds an additional `actualMintAmount`
          *  of cash.
          */
         uint256 actualMintAmount = _doTransferIn(payer, mintAmount);
 
         /*
-         * We get the current exchange rate and calculate the number of vTokens to be minted:
+         * We get the current exchange rate and calculate the number of leTokens to be minted:
          *  mintTokens = actualMintAmount / exchangeRate
          */
 
         uint256 mintTokens = div_(actualMintAmount, exchangeRate);
 
         /*
-         * We calculate the new total supply of vTokens and minter token balance, checking for overflow:
+         * We calculate the new total supply of leTokens and minter token balance, checking for overflow:
          *  totalSupplyNew = totalSupply + mintTokens
          *  accountTokensNew = accountTokens[minter] + mintTokens
          * And write them into storage
@@ -919,13 +919,13 @@ contract VToken is
     }
 
     /**
-     * @notice Redeemer redeems vTokens in exchange for the underlying assets, transferred to the receiver. Redeemer and receiver can be the same
+     * @notice Redeemer redeems leTokens in exchange for the underlying assets, transferred to the receiver. Redeemer and receiver can be the same
      *   address, or different addresses if the receiver was previously approved by the redeemer as a valid delegate (see Comptroller.updateDelegate)
      * @dev Assumes interest has already been accrued up to the current block
      * @param redeemer The address of the account which is redeeming the tokens
      * @param receiver The receiver of the underlying tokens
-     * @param redeemTokensIn The number of vTokens to redeem into underlying (only one of redeemTokensIn or redeemAmountIn may be non-zero)
-     * @param redeemAmountIn The number of underlying tokens to receive from redeeming vTokens (only one of redeemTokensIn or redeemAmountIn may be non-zero)
+     * @param redeemTokensIn The number of leTokens to redeem into underlying (only one of redeemTokensIn or redeemAmountIn may be non-zero)
+     * @param redeemAmountIn The number of underlying tokens to receive from redeeming leTokens (only one of redeemTokensIn or redeemAmountIn may be non-zero)
      */
     function _redeemFresh(address redeemer, address receiver, uint256 redeemTokensIn, uint256 redeemAmountIn) internal {
         require(redeemTokensIn == 0 || redeemAmountIn == 0, "one of redeemTokensIn or redeemAmountIn must be zero");
@@ -989,7 +989,7 @@ contract VToken is
 
         /*
          * We invoke _doTransferOut for the receiver and the redeemAmount.
-         *  On success, the vToken has redeemAmount less of cash.
+         *  On success, the leToken has redeemAmount less of cash.
          *  _doTransferOut reverts if anything goes wrong, since we can't be sure if side effects occurred.
          */
         _doTransferOut(receiver, redeemAmount);
@@ -1045,7 +1045,7 @@ contract VToken is
 
         /*
          * We invoke _doTransferOut for the receiver and the borrowAmount.
-         *  On success, the vToken borrowAmount less of cash.
+         *  On success, the leToken borrowAmount less of cash.
          *  _doTransferOut reverts if anything goes wrong, since we can't be sure if side effects occurred.
          */
         _doTransferOut(receiver, borrowAmount);
@@ -1084,7 +1084,7 @@ contract VToken is
 
         /*
          * We call _doTransferIn for the payer and the repayAmount
-         *  On success, the vToken holds an additional repayAmount of cash.
+         *  On success, the leToken holds an additional repayAmount of cash.
          *  _doTransferIn reverts if anything goes wrong, since we can't be sure if side effects occurred.
          *   it returns the amount actually transferred, in case of a fee.
          */
@@ -1116,8 +1116,8 @@ contract VToken is
      * @notice The sender liquidates the borrowers collateral.
      *  The collateral seized is transferred to the liquidator.
      * @param liquidator The address repaying the borrow and seizing collateral
-     * @param borrower The borrower of this vToken to be liquidated
-     * @param vTokenCollateral The market in which to seize collateral from the borrower
+     * @param borrower The borrower of this leToken to be liquidated
+     * @param leTokenCollateral The market in which to seize collateral from the borrower
      * @param repayAmount The amount of the underlying borrowed asset to repay
      * @param skipLiquidityCheck If set to true, allows to liquidate up to 100% of the borrow
      *   regardless of the account liquidity
@@ -1126,26 +1126,26 @@ contract VToken is
         address liquidator,
         address borrower,
         uint256 repayAmount,
-        VTokenInterface vTokenCollateral,
+        LeTokenInterface leTokenCollateral,
         bool skipLiquidityCheck
     ) internal nonReentrant {
         accrueInterest();
 
-        uint256 error = vTokenCollateral.accrueInterest();
+        uint256 error = leTokenCollateral.accrueInterest();
         if (error != NO_ERROR) {
             // accrueInterest emits logs on errors, but we still want to log the fact that an attempted liquidation failed
             revert LiquidateAccrueCollateralInterestFailed(error);
         }
 
-        _liquidateBorrowFresh(liquidator, borrower, repayAmount, vTokenCollateral, skipLiquidityCheck);
+        _liquidateBorrowFresh(liquidator, borrower, repayAmount, leTokenCollateral, skipLiquidityCheck);
     }
 
     /**
      * @notice The liquidator liquidates the borrowers collateral.
      *  The collateral seized is transferred to the liquidator.
      * @param liquidator The address repaying the borrow and seizing collateral
-     * @param borrower The borrower of this vToken to be liquidated
-     * @param vTokenCollateral The market in which to seize collateral from the borrower
+     * @param borrower The borrower of this leToken to be liquidated
+     * @param leTokenCollateral The market in which to seize collateral from the borrower
      * @param repayAmount The amount of the underlying borrowed asset to repay
      * @param skipLiquidityCheck If set to true, allows to liquidate up to 100% of the borrow
      *   regardless of the account liquidity
@@ -1154,13 +1154,13 @@ contract VToken is
         address liquidator,
         address borrower,
         uint256 repayAmount,
-        VTokenInterface vTokenCollateral,
+        LeTokenInterface leTokenCollateral,
         bool skipLiquidityCheck
     ) internal {
         /* Fail if liquidate not allowed */
         comptroller.preLiquidateHook(
             address(this),
-            address(vTokenCollateral),
+            address(leTokenCollateral),
             borrower,
             repayAmount,
             skipLiquidityCheck
@@ -1171,8 +1171,8 @@ contract VToken is
             revert LiquidateFreshnessCheck();
         }
 
-        /* Verify vTokenCollateral market's block number equals current block number */
-        if (vTokenCollateral.accrualBlockNumber() != _getBlockNumber()) {
+        /* Verify leTokenCollateral market's block number equals current block number */
+        if (leTokenCollateral.accrualBlockNumber() != _getBlockNumber()) {
             revert LiquidateCollateralFreshnessCheck();
         }
 
@@ -1201,28 +1201,28 @@ contract VToken is
         /* We calculate the number of collateral tokens that will be seized */
         (uint256 amountSeizeError, uint256 seizeTokens) = comptroller.liquidateCalculateSeizeTokens(
             address(this),
-            address(vTokenCollateral),
+            address(leTokenCollateral),
             actualRepayAmount
         );
         require(amountSeizeError == NO_ERROR, "LIQUIDATE_COMPTROLLER_CALCULATE_AMOUNT_SEIZE_FAILED");
 
         /* Revert if borrower collateral token balance < seizeTokens */
-        require(vTokenCollateral.balanceOf(borrower) >= seizeTokens, "LIQUIDATE_SEIZE_TOO_MUCH");
+        require(leTokenCollateral.balanceOf(borrower) >= seizeTokens, "LIQUIDATE_SEIZE_TOO_MUCH");
 
         // If this is also the collateral, call _seize internally to avoid re-entrancy, otherwise make an external call
-        if (address(vTokenCollateral) == address(this)) {
+        if (address(leTokenCollateral) == address(this)) {
             _seize(address(this), liquidator, borrower, seizeTokens);
         } else {
-            vTokenCollateral.seize(liquidator, borrower, seizeTokens);
+            leTokenCollateral.seize(liquidator, borrower, seizeTokens);
         }
 
         /* We emit a LiquidateBorrow event */
-        emit LiquidateBorrow(liquidator, borrower, actualRepayAmount, address(vTokenCollateral), seizeTokens);
+        emit LiquidateBorrow(liquidator, borrower, actualRepayAmount, address(leTokenCollateral), seizeTokens);
 
         /* We call the defense and prime accrue interest hook */
         comptroller.liquidateBorrowVerify(
             address(this),
-            address(vTokenCollateral),
+            address(leTokenCollateral),
             liquidator,
             borrower,
             actualRepayAmount,
@@ -1232,12 +1232,12 @@ contract VToken is
 
     /**
      * @notice Transfers collateral tokens (this market) to the liquidator.
-     * @dev Called only during an in-kind liquidation, or by liquidateBorrow during the liquidation of another VToken.
-     *  It's absolutely critical to use msg.sender as the seizer vToken and not a parameter.
-     * @param seizerContract The contract seizing the collateral (either borrowed vToken or Comptroller)
+     * @dev Called only during an in-kind liquidation, or by liquidateBorrow during the liquidation of another LeToken.
+     *  It's absolutely critical to use msg.sender as the seizer leToken and not a parameter.
+     * @param seizerContract The contract seizing the collateral (either borrowed leToken or Comptroller)
      * @param liquidator The account receiving seized collateral
      * @param borrower The account having collateral seized
-     * @param seizeTokens The number of vTokens to seize
+     * @param seizeTokens The number of leTokens to seize
      */
     function _seize(address seizerContract, address liquidator, address borrower, uint256 seizeTokens) internal {
         /* Fail if seize not allowed */
@@ -1627,7 +1627,7 @@ contract VToken is
     }
 
     /**
-     * @notice Calculates the exchange rate from the underlying to the VToken
+     * @notice Calculates the exchange rate from the underlying to the LeToken
      * @dev This function does not accrue interest before calculating the exchange rate
      * @return exchangeRate Calculated exchange rate scaled by 1e18
      */

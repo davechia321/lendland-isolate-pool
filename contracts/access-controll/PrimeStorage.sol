@@ -5,7 +5,7 @@ import { ResilientOracleInterface } from "./interfaces/OracleInterface.sol";
 
 /**
  * @title PrimeStorageV1
- * @author Venus
+ * @author LendLand
  * @notice Storage for Prime Token
  */
 contract PrimeStorageV1 {
@@ -29,7 +29,7 @@ contract PrimeStorageV1 {
     }
 
     struct PendingReward {
-        address vToken;
+        address leToken;
         address rewardToken;
         uint256 amount;
     }
@@ -58,10 +58,10 @@ contract PrimeStorageV1 {
     /// @notice Tracks when prime token eligible users started staking for claiming prime token
     mapping(address => uint256) public stakedAt;
 
-    /// @notice vToken to market configuration
+    /// @notice leToken to market configuration
     mapping(address => Market) public markets;
 
-    /// @notice vToken to user to user index
+    /// @notice leToken to user to user index
     mapping(address => mapping(address => Interest)) public interests;
 
     /// @notice A list of boosted markets
@@ -95,7 +95,7 @@ contract PrimeStorageV1 {
     uint256 public pendingScoreUpdates;
 
     /// @notice mapping used to find if an asset is part of prime markets
-    mapping(address => address) public vTokenForAsset;
+    mapping(address => address) public leTokenForAsset;
 
     /// @notice Address of core pool comptroller contract
     address internal corePoolComptroller;

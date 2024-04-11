@@ -5,29 +5,29 @@ import { IERC20 } from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol"
 
 /**
  * @title INativeTokenGateway
- * @author Venus
+ * @author LendLand
  * @notice Interface for NativeTokenGateway contract
  */
 interface INativeTokenGateway {
     /**
      * @dev Emitted when native currency is supplied
      */
-    event TokensWrappedAndSupplied(address indexed sender, address indexed vToken, uint256 amount);
+    event TokensWrappedAndSupplied(address indexed sender, address indexed leToken, uint256 amount);
 
     /**
      * @dev Emitted when tokens are redeemed and then unwrapped to be sent to user
      */
-    event TokensRedeemedAndUnwrapped(address indexed sender, address indexed vToken, uint256 amount);
+    event TokensRedeemedAndUnwrapped(address indexed sender, address indexed leToken, uint256 amount);
 
     /**
      * @dev Emitted when native tokens are borrowed and unwrapped
      */
-    event TokensBorrowedAndUnwrapped(address indexed sender, address indexed vToken, uint256 amount);
+    event TokensBorrowedAndUnwrapped(address indexed sender, address indexed leToken, uint256 amount);
 
     /**
      * @dev Emitted when native currency is wrapped and repaid
      */
-    event TokensWrappedAndRepaid(address indexed sender, address indexed vToken, uint256 amount);
+    event TokensWrappedAndRepaid(address indexed sender, address indexed leToken, uint256 amount);
 
     /**
      * @dev Emitted when token is swept from the contract

@@ -13,7 +13,7 @@ import "./interfaces/OracleInterface.sol";
 
 /**
  * @title BinanceOracle
- * @author Venus
+ * @author LendLand
  * @notice This oracle fetches price of assets from Binance.
  */
 contract BinanceOracle is AccessControlledV8, OracleInterface {

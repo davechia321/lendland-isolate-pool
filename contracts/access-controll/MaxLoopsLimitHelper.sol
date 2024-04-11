@@ -3,7 +3,7 @@ pragma solidity 0.8.13;
 
 /**
  * @title MaxLoopsLimitHelper
- * @author Venus
+ * @author LendLand
  * @notice Abstract contract used to avoid collection with too many items that would generate gas errors and DoS.
  */
 abstract contract MaxLoopsLimitHelper {
