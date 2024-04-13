@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma solidity ^0.8.10;
 
-import { AccessControlManager } from "../access-controll/AccessControlManager.sol";
+import {AccessControlManager} from "../access-controll/AccessControlManager.sol";
 
-import { LeToken } from "../LeToken.sol";
-import { InterestRateModel } from "../InterestRateModel.sol";
+import {LeToken} from "../LeToken.sol";
+import {InterestRateModel} from "../InterestRateModel.sol";
 
 contract LeTokenHarness is LeToken {
     uint256 public blockNumber;
@@ -13,7 +13,9 @@ contract LeTokenHarness is LeToken {
 
     mapping(address => bool) public failTransferToAddresses;
 
-    function harnessSetAccrualBlockNumber(uint256 accrualBlockNumber_) external {
+    function harnessSetAccrualBlockNumber(
+        uint256 accrualBlockNumber_
+    ) external {
         accrualBlockNumber = accrualBlockNumber_;
     }
 
@@ -41,7 +43,11 @@ contract LeTokenHarness is LeToken {
         totalReserves = totalReserves_;
     }
 
-    function harnessExchangeRateDetails(uint256 totalSupply_, uint256 totalBorrows_, uint256 totalReserves_) external {
+    function harnessExchangeRateDetails(
+        uint256 totalSupply_,
+        uint256 totalBorrows_,
+        uint256 totalReserves_
+    ) external {
         totalSupply = totalSupply_;
         totalBorrows = totalBorrows_;
         totalReserves = totalReserves_;
@@ -60,24 +66,51 @@ contract LeTokenHarness is LeToken {
         super._mintFresh(account, account, mintAmount);
     }
 
-    function harnessRedeemFresh(address payable account, uint256 leTokenAmount, uint256 underlyingAmount) external {
-        super._redeemFresh(account, account, leTokenAmount, underlyingAmount);
+    function harnessRedeemFresh(
+        address payable account,
+        uint256 leTokenAmount,
+        uint256 underlyingAmount,
+        bytes[] calldata priceUpdateData
+    ) external {
+        super._redeemFresh(
+            account,
+            account,
+            leTokenAmount,
+            underlyingAmount,
+            priceUpdateData
+        );
     }
 
-    function harnessSetAccountBorrows(address account, uint256 principal, uint256 interestIndex) external {
-        accountBorrows[account] = BorrowSnapshot({ principal: principal, interestIndex: interestIndex });
+    function harnessSetAccountBorrows(
+        address account,
+        uint256 principal,
+        uint256 interestIndex
+    ) external {
+        accountBorrows[account] = BorrowSnapshot({
+            principal: principal,
+            interestIndex: interestIndex
+        });
     }
 
     function harnessSetBorrowIndex(uint256 borrowIndex_) external {
         borrowIndex = borrowIndex_;
     }
 
-    function harnessBorrowFresh(address payable account, uint256 borrowAmount) external {
-        _borrowFresh(account, account, borrowAmount);
+    function harnessBorrowFresh(
+        address payable account,
+        uint256 borrowAmount,
+        bytes[] calldata priceUpdateData
+    ) external {
+        _borrowFresh(account, account, borrowAmount, priceUpdateData);
     }
 
-    function harnessRepayBorrowFresh(address payer, address account, uint256 repayAmount) external {
-        _repayBorrowFresh(payer, account, repayAmount);
+    function harnessRepayBorrowFresh(
+        address payer,
+        address account,
+        uint256 repayAmount,
+        bytes[] calldata priceUpdateData
+    ) external {
+        _repayBorrowFresh(payer, account, repayAmount, priceUpdateData);
     }
 
     function harnessLiquidateBorrowFresh(
@@ -85,24 +118,38 @@ contract LeTokenHarness is LeToken {
         address borrower,
         uint256 repayAmount,
         LeToken leTokenCollateral,
-        bool skipLiquidityCheck
+        bool skipLiquidityCheck,
+        bytes[] calldata priceUpdateData
     ) external {
-        _liquidateBorrowFresh(liquidator, borrower, repayAmount, leTokenCollateral, skipLiquidityCheck);
+        _liquidateBorrowFresh(
+            liquidator,
+            borrower,
+            repayAmount,
+            leTokenCollateral,
+            skipLiquidityCheck,
+            priceUpdateData
+        );
     }
 
     function harnessReduceReservesFresh(uint256 spreadAmount) external {
         return _reduceReservesFresh(spreadAmount);
     }
 
-    function harnessSetReserveFactorFresh(uint256 newReserveFactorMantissa) external {
+    function harnessSetReserveFactorFresh(
+        uint256 newReserveFactorMantissa
+    ) external {
         _setReserveFactorFresh(newReserveFactorMantissa);
     }
 
-    function harnessSetInterestRateModelFresh(InterestRateModel newInterestRateModel) external {
+    function harnessSetInterestRateModelFresh(
+        InterestRateModel newInterestRateModel
+    ) external {
         _setInterestRateModelFresh(newInterestRateModel);
     }
 
-    function harnessAccountBorrows(address account) external view returns (uint256 principal, uint256 interestIndex) {
+    function harnessAccountBorrows(
+        address account
+    ) external view returns (uint256 principal, uint256 interestIndex) {
         BorrowSnapshot memory snapshot = accountBorrows[account];
         return (snapshot.principal, snapshot.interestIndex);
     }
@@ -111,16 +158,29 @@ contract LeTokenHarness is LeToken {
         return MAX_BORROW_RATE_MANTISSA;
     }
 
-    function harnessSetInterestRateModel(address newInterestRateModelAddress) public {
+    function harnessSetInterestRateModel(
+        address newInterestRateModelAddress
+    ) public {
         interestRateModel = InterestRateModel(newInterestRateModelAddress);
     }
 
-    function harnessCallPreBorrowHook(uint256 amount) public {
-        comptroller.preBorrowHook(address(this), msg.sender, amount);
+    function harnessCallPreBorrowHook(
+        uint256 amount,
+        bytes[] calldata priceUpdateData
+    ) public {
+        comptroller.preBorrowHook(
+            address(this),
+            msg.sender,
+            amount,
+            priceUpdateData
+        );
     }
 
     function _doTransferOut(address to, uint256 amount) internal override {
-        require(failTransferToAddresses[to] == false, "HARNESS_TOKEN_TRANSFER_OUT_FAILED");
+        require(
+            failTransferToAddresses[to] == false,
+            "HARNESS_TOKEN_TRANSFER_OUT_FAILED"
+        );
         return super._doTransferOut(to, amount);
     }
 

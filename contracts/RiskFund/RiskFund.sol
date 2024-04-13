@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma solidity 0.8.13;
 
-import { IERC20Upgradeable } from "@openzeppelin/contracts-upgradeable/token/ERC20/IERC20Upgradeable.sol";
-import { SafeERC20Upgradeable } from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
-import { AccessControlledV8 } from "../access-controll/AccessControlledV8.sol";
-import { ResilientOracleInterface } from "../access-controll/interfaces/OracleInterface.sol";
-import { ComptrollerInterface } from "../ComptrollerInterface.sol";
-import { IRiskFund } from "./IRiskFund.sol";
-import { ReserveHelpers } from "./ReserveHelpers.sol";
-import { ExponentialNoError } from "../ExponentialNoError.sol";
-import { LeToken } from "../LeToken.sol";
-import { ComptrollerViewInterface } from "../ComptrollerInterface.sol";
-import { Comptroller } from "../Comptroller.sol";
-import { PoolRegistry } from "../Pool/PoolRegistry.sol";
-import { IPancakeswapV2Router } from "../IPancakeswapV2Router.sol";
-import { MaxLoopsLimitHelper } from "../MaxLoopsLimitHelper.sol";
-import { ensureNonzeroAddress } from "../lib/validators.sol";
-import { ApproveOrRevert } from "../lib/ApproveOrRevert.sol";
+import {IERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/IERC20Upgradeable.sol";
+import {SafeERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
+import {AccessControlledV8} from "../access-controll/AccessControlledV8.sol";
+import {ResilientOracleInterface} from "../access-controll/interfaces/OracleInterface.sol";
+import {ComptrollerInterface} from "../ComptrollerInterface.sol";
+import {IRiskFund} from "./IRiskFund.sol";
+import {ReserveHelpers} from "./ReserveHelpers.sol";
+import {ExponentialNoError} from "../ExponentialNoError.sol";
+import {LeToken} from "../LeToken.sol";
+import {ComptrollerViewInterface} from "../ComptrollerInterface.sol";
+import {Comptroller} from "../Comptroller.sol";
+import {PoolRegistry} from "../Pool/PoolRegistry.sol";
+import {IPancakeswapV2Router} from "../IPancakeswapV2Router.sol";
+import {MaxLoopsLimitHelper} from "../MaxLoopsLimitHelper.sol";
+import {ensureNonzeroAddress} from "../lib/validators.sol";
+import {ApproveOrRevert} from "../lib/ApproveOrRevert.sol";
 
 /**
  * @title RiskFund
@@ -24,7 +24,13 @@ import { ApproveOrRevert } from "../lib/ApproveOrRevert.sol";
  * @notice Contract with basic features to track/hold different assets for different Comptrollers.
  * @dev This contract does not support BNB.
  */
-contract RiskFund is AccessControlledV8, ExponentialNoError, ReserveHelpers, MaxLoopsLimitHelper, IRiskFund {
+contract RiskFund is
+    AccessControlledV8,
+    ExponentialNoError,
+    ReserveHelpers,
+    MaxLoopsLimitHelper,
+    IRiskFund
+{
     using SafeERC20Upgradeable for IERC20Upgradeable;
     using ApproveOrRevert for IERC20Upgradeable;
 
@@ -34,25 +40,47 @@ contract RiskFund is AccessControlledV8, ExponentialNoError, ReserveHelpers, Max
     uint256 public minAmountToConvert;
 
     /// @notice Emitted when pool registry address is updated
-    event PoolRegistryUpdated(address indexed oldPoolRegistry, address indexed newPoolRegistry);
+    event PoolRegistryUpdated(
+        address indexed oldPoolRegistry,
+        address indexed newPoolRegistry
+    );
 
     /// @notice Emitted when shortfall contract address is updated
-    event ShortfallContractUpdated(address indexed oldShortfallContract, address indexed newShortfallContract);
+    event ShortfallContractUpdated(
+        address indexed oldShortfallContract,
+        address indexed newShortfallContract
+    );
 
     /// @notice Emitted when convertible base asset is updated
-    event ConvertibleBaseAssetUpdated(address indexed oldConvertibleBaseAsset, address indexed newConvertibleBaseAsset);
+    event ConvertibleBaseAssetUpdated(
+        address indexed oldConvertibleBaseAsset,
+        address indexed newConvertibleBaseAsset
+    );
 
     /// @notice Emitted when PancakeSwap router contract address is updated
-    event PancakeSwapRouterUpdated(address indexed oldPancakeSwapRouter, address indexed newPancakeSwapRouter);
+    event PancakeSwapRouterUpdated(
+        address indexed oldPancakeSwapRouter,
+        address indexed newPancakeSwapRouter
+    );
 
     /// @notice Emitted when minimum amount to convert is updated
-    event MinAmountToConvertUpdated(uint256 oldMinAmountToConvert, uint256 newMinAmountToConvert);
+    event MinAmountToConvertUpdated(
+        uint256 oldMinAmountToConvert,
+        uint256 newMinAmountToConvert
+    );
 
     /// @notice Emitted when pools assets are swapped
-    event SwappedPoolsAssets(address[] markets, uint256[] amountsOutMin, uint256 totalAmount);
+    event SwappedPoolsAssets(
+        address[] markets,
+        uint256[] amountsOutMin,
+        uint256 totalAmount
+    );
 
     /// @notice Emitted when reserves are transferred for auction
-    event TransferredReserveForAuction(address indexed comptroller, uint256 amount);
+    event TransferredReserveForAuction(
+        address indexed comptroller,
+        uint256 amount
+    );
 
     /// @dev Note that the contract is upgradeable. Use initialize() or reinitializers
     ///      to set the state variables.
@@ -84,7 +112,10 @@ contract RiskFund is AccessControlledV8, ExponentialNoError, ReserveHelpers, Max
     ) external initializer {
         ensureNonzeroAddress(pancakeSwapRouter_);
         ensureNonzeroAddress(convertibleBaseAsset_);
-        require(minAmountToConvert_ > 0, "Risk Fund: Invalid min amount to convert");
+        require(
+            minAmountToConvert_ > 0,
+            "Risk Fund: Invalid min amount to convert"
+        );
         require(loopsLimit_ > 0, "Risk Fund: Loops limit can not be zero");
 
         __Ownable2Step_init();
@@ -114,12 +145,17 @@ contract RiskFund is AccessControlledV8, ExponentialNoError, ReserveHelpers, Max
      * @param shortfallContractAddress_ Address of the auction contract
      * @custom:error ZeroAddressNotAllowed is thrown when shortfall contract address is zero
      */
-    function setShortfallContractAddress(address shortfallContractAddress_) external onlyOwner {
+    function setShortfallContractAddress(
+        address shortfallContractAddress_
+    ) external onlyOwner {
         ensureNonzeroAddress(shortfallContractAddress_);
 
         address oldShortfallContractAddress = shortfall;
         shortfall = shortfallContractAddress_;
-        emit ShortfallContractUpdated(oldShortfallContractAddress, shortfallContractAddress_);
+        emit ShortfallContractUpdated(
+            oldShortfallContractAddress,
+            shortfallContractAddress_
+        );
     }
 
     /**
@@ -127,7 +163,9 @@ contract RiskFund is AccessControlledV8, ExponentialNoError, ReserveHelpers, Max
      * @param pancakeSwapRouter_ Address of the PancakeSwap router
      * @custom:error ZeroAddressNotAllowed is thrown when PCS router address is zero
      */
-    function setPancakeSwapRouter(address pancakeSwapRouter_) external onlyOwner {
+    function setPancakeSwapRouter(
+        address pancakeSwapRouter_
+    ) external onlyOwner {
         ensureNonzeroAddress(pancakeSwapRouter_);
         address oldPancakeSwapRouter = pancakeSwapRouter;
         pancakeSwapRouter = pancakeSwapRouter_;
@@ -140,10 +178,16 @@ contract RiskFund is AccessControlledV8, ExponentialNoError, ReserveHelpers, Max
      */
     function setMinAmountToConvert(uint256 minAmountToConvert_) external {
         _checkAccessAllowed("setMinAmountToConvert(uint256)");
-        require(minAmountToConvert_ > 0, "Risk Fund: Invalid min amount to convert");
+        require(
+            minAmountToConvert_ > 0,
+            "Risk Fund: Invalid min amount to convert"
+        );
         uint256 oldMinAmountToConvert = minAmountToConvert;
         minAmountToConvert = minAmountToConvert_;
-        emit MinAmountToConvertUpdated(oldMinAmountToConvert, minAmountToConvert_);
+        emit MinAmountToConvertUpdated(
+            oldMinAmountToConvert,
+            minAmountToConvert_
+        );
     }
 
     /**
@@ -152,12 +196,18 @@ contract RiskFund is AccessControlledV8, ExponentialNoError, ReserveHelpers, Max
      */
     function setConvertibleBaseAsset(address _convertibleBaseAsset) external {
         _checkAccessAllowed("setConvertibleBaseAsset(address)");
-        require(_convertibleBaseAsset != address(0), "Risk Fund: new convertible base asset address invalid");
+        require(
+            _convertibleBaseAsset != address(0),
+            "Risk Fund: new convertible base asset address invalid"
+        );
 
         address oldConvertibleBaseAsset = convertibleBaseAsset;
         convertibleBaseAsset = _convertibleBaseAsset;
 
-        emit ConvertibleBaseAssetUpdated(oldConvertibleBaseAsset, _convertibleBaseAsset);
+        emit ConvertibleBaseAssetUpdated(
+            oldConvertibleBaseAsset,
+            _convertibleBaseAsset
+        );
     }
 
     /**
@@ -175,12 +225,20 @@ contract RiskFund is AccessControlledV8, ExponentialNoError, ReserveHelpers, Max
         address[][] calldata paths,
         uint256 deadline
     ) external override nonReentrant returns (uint256) {
-        _checkAccessAllowed("swapPoolsAssets(address[],uint256[],address[][],uint256)");
+        _checkAccessAllowed(
+            "swapPoolsAssets(address[],uint256[],address[][],uint256)"
+        );
         require(deadline >= block.timestamp, "Risk fund: deadline passed");
         address poolRegistry_ = poolRegistry;
         ensureNonzeroAddress(poolRegistry_);
-        require(markets.length == amountsOutMin.length, "Risk fund: markets and amountsOutMin are unequal lengths");
-        require(markets.length == paths.length, "Risk fund: markets and paths are unequal lengths");
+        require(
+            markets.length == amountsOutMin.length,
+            "Risk fund: markets and amountsOutMin are unequal lengths"
+        );
+        require(
+            markets.length == paths.length,
+            "Risk fund: markets and paths are unequal lengths"
+        );
 
         uint256 totalAmount;
         uint256 marketsCount = markets.length;
@@ -190,12 +248,26 @@ contract RiskFund is AccessControlledV8, ExponentialNoError, ReserveHelpers, Max
         for (uint256 i; i < marketsCount; ++i) {
             address comptroller = address(LeToken(markets[i]).comptroller());
 
-            PoolRegistry.LendLandPool memory pool = PoolRegistry(poolRegistry_).getPoolByComptroller(comptroller);
-            require(pool.comptroller == comptroller, "comptroller doesn't exist pool registry");
-            require(Comptroller(comptroller).isMarketListed(LeToken(markets[i])), "market is not listed");
+            PoolRegistry.LendLandPool memory pool = PoolRegistry(poolRegistry_)
+                .getPoolByComptroller(comptroller);
+            require(
+                pool.comptroller == comptroller,
+                "comptroller doesn't exist pool registry"
+            );
+            require(
+                Comptroller(comptroller).isMarketListed(LeToken(markets[i])),
+                "market is not listed"
+            );
 
-            uint256 swappedTokens = _swapAsset(LeToken(markets[i]), comptroller, amountsOutMin[i], paths[i]);
-            _poolsAssetsReserves[comptroller][convertibleBaseAsset] += swappedTokens;
+            uint256 swappedTokens = _swapAsset(
+                LeToken(markets[i]),
+                comptroller,
+                amountsOutMin[i],
+                paths[i]
+            );
+            _poolsAssetsReserves[comptroller][
+                convertibleBaseAsset
+            ] += swappedTokens;
             assetsReserves[convertibleBaseAsset] += swappedTokens;
             totalAmount = totalAmount + swappedTokens;
         }
@@ -216,7 +288,10 @@ contract RiskFund is AccessControlledV8, ExponentialNoError, ReserveHelpers, Max
         uint256 amount
     ) external override nonReentrant returns (uint256) {
         address shortfall_ = shortfall;
-        require(msg.sender == shortfall_, "Risk fund: Only callable by Shortfall contract");
+        require(
+            msg.sender == shortfall_,
+            "Risk fund: Only callable by Shortfall contract"
+        );
         require(
             amount <= _poolsAssetsReserves[comptroller][convertibleBaseAsset],
             "Risk Fund: Insufficient pool reserve."
@@ -227,11 +302,16 @@ contract RiskFund is AccessControlledV8, ExponentialNoError, ReserveHelpers, Max
                 amount;
         }
         unchecked {
-            assetsReserves[convertibleBaseAsset] = assetsReserves[convertibleBaseAsset] - amount;
+            assetsReserves[convertibleBaseAsset] =
+                assetsReserves[convertibleBaseAsset] -
+                amount;
         }
 
         emit TransferredReserveForAuction(comptroller, amount);
-        IERC20Upgradeable(convertibleBaseAsset).safeTransfer(shortfall_, amount);
+        IERC20Upgradeable(convertibleBaseAsset).safeTransfer(
+            shortfall_,
+            amount
+        );
 
         return amount;
     }
@@ -249,8 +329,13 @@ contract RiskFund is AccessControlledV8, ExponentialNoError, ReserveHelpers, Max
      * @param comptroller  Comptroller address(pool).
      * @return Base Asset's reserve in risk fund.
      */
-    function getPoolsBaseAssetReserves(address comptroller) external view returns (uint256) {
-        require(ComptrollerInterface(comptroller).isComptroller(), "Risk Fund: Comptroller address invalid");
+    function getPoolsBaseAssetReserves(
+        address comptroller
+    ) external view returns (uint256) {
+        require(
+            ComptrollerInterface(comptroller).isComptroller(),
+            "Risk Fund: Comptroller address invalid"
+        );
         return _poolsAssetsReserves[comptroller][convertibleBaseAsset];
     }
 
@@ -259,7 +344,10 @@ contract RiskFund is AccessControlledV8, ExponentialNoError, ReserveHelpers, Max
      * @param comptroller  Comptroller address(pool).
      * @param asset Asset address.
      */
-    function updateAssetsState(address comptroller, address asset) public override(IRiskFund, ReserveHelpers) {
+    function updateAssetsState(
+        address comptroller,
+        address asset
+    ) public override(IRiskFund, ReserveHelpers) {
         super.updateAssetsState(comptroller, asset);
     }
 
@@ -277,43 +365,74 @@ contract RiskFund is AccessControlledV8, ExponentialNoError, ReserveHelpers, Max
         uint256 amountOutMin,
         address[] calldata path
     ) internal returns (uint256) {
-        require(amountOutMin != 0, "RiskFund: amountOutMin must be greater than 0 to swap leToken");
+        require(
+            amountOutMin != 0,
+            "RiskFund: amountOutMin must be greater than 0 to swap leToken"
+        );
         uint256 totalAmount;
 
         address underlyingAsset = leToken.underlying();
         address convertibleBaseAsset_ = convertibleBaseAsset;
-        uint256 balanceOfUnderlyingAsset = _poolsAssetsReserves[comptroller][underlyingAsset];
+        uint256 balanceOfUnderlyingAsset = _poolsAssetsReserves[comptroller][
+            underlyingAsset
+        ];
 
         if (balanceOfUnderlyingAsset == 0) {
             return 0;
         }
 
-        ResilientOracleInterface oracle = ComptrollerViewInterface(comptroller).oracle();
-        oracle.updateAssetPrice(convertibleBaseAsset_);
-        Exp memory baseAssetPrice = Exp({ mantissa: oracle.getPrice(convertibleBaseAsset_) });
-        uint256 amountOutMinInUsd = mul_ScalarTruncate(baseAssetPrice, amountOutMin);
+        ResilientOracleInterface oracle = ComptrollerViewInterface(comptroller)
+            .oracle();
 
-        require(amountOutMinInUsd >= minAmountToConvert, "RiskFund: minAmountToConvert violated");
+        {
+            bytes[] memory priceUpdateData = new bytes[](0);
+            oracle.updateAssetPrice(convertibleBaseAsset_, priceUpdateData);
+        }
+        
+        Exp memory baseAssetPrice = Exp({
+            mantissa: oracle.getPrice(convertibleBaseAsset_)
+        });
+        uint256 amountOutMinInUsd = mul_ScalarTruncate(
+            baseAssetPrice,
+            amountOutMin
+        );
+
+        require(
+            amountOutMinInUsd >= minAmountToConvert,
+            "RiskFund: minAmountToConvert violated"
+        );
 
         assetsReserves[underlyingAsset] -= balanceOfUnderlyingAsset;
-        _poolsAssetsReserves[comptroller][underlyingAsset] -= balanceOfUnderlyingAsset;
+        _poolsAssetsReserves[comptroller][
+            underlyingAsset
+        ] -= balanceOfUnderlyingAsset;
 
         if (underlyingAsset != convertibleBaseAsset_) {
-            require(path[0] == underlyingAsset, "RiskFund: swap path must start with the underlying asset");
+            require(
+                path[0] == underlyingAsset,
+                "RiskFund: swap path must start with the underlying asset"
+            );
             require(
                 path[path.length - 1] == convertibleBaseAsset_,
                 "RiskFund: finally path must be convertible base asset"
             );
             address pancakeSwapRouter_ = pancakeSwapRouter;
-            IERC20Upgradeable(underlyingAsset).approveOrRevert(pancakeSwapRouter_, 0);
-            IERC20Upgradeable(underlyingAsset).approveOrRevert(pancakeSwapRouter_, balanceOfUnderlyingAsset);
-            uint256[] memory amounts = IPancakeswapV2Router(pancakeSwapRouter_).swapExactTokensForTokens(
-                balanceOfUnderlyingAsset,
-                amountOutMin,
-                path,
-                address(this),
-                block.timestamp
+            IERC20Upgradeable(underlyingAsset).approveOrRevert(
+                pancakeSwapRouter_,
+                0
             );
+            IERC20Upgradeable(underlyingAsset).approveOrRevert(
+                pancakeSwapRouter_,
+                balanceOfUnderlyingAsset
+            );
+            uint256[] memory amounts = IPancakeswapV2Router(pancakeSwapRouter_)
+                .swapExactTokensForTokens(
+                    balanceOfUnderlyingAsset,
+                    amountOutMin,
+                    path,
+                    address(this),
+                    block.timestamp
+                );
             totalAmount = amounts[path.length - 1];
         } else {
             totalAmount = balanceOfUnderlyingAsset;

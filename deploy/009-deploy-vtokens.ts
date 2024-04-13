@@ -18,7 +18,8 @@ const func: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
   const { deployments, getNamedAccounts } = hre;
   const { deploy } = deployments;
   const { deployer } = await getNamedAccounts();
-  const { tokensConfig, poolConfig, preconfiguredAddresses } = globalConfig;
+  const networkName: any = hre.network.name === "hardhat" ? "bobamainnet" : hre.network.name;
+  const { tokensConfig, poolConfig, preconfiguredAddresses } = globalConfig[networkName];
   const AccessControlManager = preconfiguredAddresses.AccessControlManager || "AccessControlManager";
 
   const accessControlManagerAddress = await toAddress(AccessControlManager, hre);

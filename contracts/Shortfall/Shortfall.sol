@@ -1,20 +1,20 @@
 /// @notice  SPDX-License-Identifier: BSD-3-Clause
 pragma solidity 0.8.13;
 
-import { Ownable2StepUpgradeable } from "@openzeppelin/contracts-upgradeable/access/Ownable2StepUpgradeable.sol";
-import { IERC20Upgradeable } from "@openzeppelin/contracts-upgradeable/token/ERC20/IERC20Upgradeable.sol";
-import { SafeERC20Upgradeable } from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
-import { ReentrancyGuardUpgradeable } from "@openzeppelin/contracts-upgradeable/security/ReentrancyGuardUpgradeable.sol";
-import { ResilientOracleInterface } from "../access-controll/interfaces/OracleInterface.sol";
-import { AccessControlledV8 } from "../access-controll/AccessControlledV8.sol";
-import { LeToken } from "../LeToken.sol";
-import { ComptrollerInterface, ComptrollerViewInterface } from "../ComptrollerInterface.sol";
-import { IRiskFund } from "../RiskFund/IRiskFund.sol";
-import { PoolRegistry } from "../Pool/PoolRegistry.sol";
-import { PoolRegistryInterface } from "../Pool/PoolRegistryInterface.sol";
-import { TokenDebtTracker } from "../lib/TokenDebtTracker.sol";
-import { ensureNonzeroAddress } from "../lib/validators.sol";
-import { EXP_SCALE } from "../lib/constants.sol";
+import {Ownable2StepUpgradeable} from "@openzeppelin/contracts-upgradeable/access/Ownable2StepUpgradeable.sol";
+import {IERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/IERC20Upgradeable.sol";
+import {SafeERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
+import {ReentrancyGuardUpgradeable} from "@openzeppelin/contracts-upgradeable/security/ReentrancyGuardUpgradeable.sol";
+import {ResilientOracleInterface} from "../access-controll/interfaces/OracleInterface.sol";
+import {AccessControlledV8} from "../access-controll/AccessControlledV8.sol";
+import {LeToken} from "../LeToken.sol";
+import {ComptrollerInterface, ComptrollerViewInterface} from "../ComptrollerInterface.sol";
+import {IRiskFund} from "../RiskFund/IRiskFund.sol";
+import {PoolRegistry} from "../Pool/PoolRegistry.sol";
+import {PoolRegistryInterface} from "../Pool/PoolRegistryInterface.sol";
+import {TokenDebtTracker} from "../lib/TokenDebtTracker.sol";
+import {ensureNonzeroAddress} from "../lib/validators.sol";
+import {EXP_SCALE} from "../lib/constants.sol";
 
 /**
  * @title Shortfall
@@ -26,7 +26,12 @@ import { EXP_SCALE } from "../lib/constants.sol";
  * if the risk fund covers the pool's bad debt plus the 10% incentive, then the auction winner is determined by who will take the smallest percentage of the
  * risk fund in exchange for paying off all the pool's bad debt.
  */
-contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGuardUpgradeable, TokenDebtTracker {
+contract Shortfall is
+    Ownable2StepUpgradeable,
+    AccessControlledV8,
+    ReentrancyGuardUpgradeable,
+    TokenDebtTracker
+{
     using SafeERC20Upgradeable for IERC20Upgradeable;
 
     /// @notice Type of auction
@@ -102,7 +107,12 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
     );
 
     /// @notice Emitted when a bid is placed
-    event BidPlaced(address indexed comptroller, uint256 auctionStartBlock, uint256 bidBps, address indexed bidder);
+    event BidPlaced(
+        address indexed comptroller,
+        uint256 auctionStartBlock,
+        uint256 bidBps,
+        address indexed bidder
+    );
 
     /// @notice Emitted when a auction is completed
     event AuctionClosed(
@@ -116,19 +126,34 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
     );
 
     /// @notice Emitted when a auction is restarted
-    event AuctionRestarted(address indexed comptroller, uint256 auctionStartBlock);
+    event AuctionRestarted(
+        address indexed comptroller,
+        uint256 auctionStartBlock
+    );
 
     /// @notice Emitted when pool registry address is updated
-    event PoolRegistryUpdated(address indexed oldPoolRegistry, address indexed newPoolRegistry);
+    event PoolRegistryUpdated(
+        address indexed oldPoolRegistry,
+        address indexed newPoolRegistry
+    );
 
     /// @notice Emitted when minimum pool bad debt is updated
-    event MinimumPoolBadDebtUpdated(uint256 oldMinimumPoolBadDebt, uint256 newMinimumPoolBadDebt);
+    event MinimumPoolBadDebtUpdated(
+        uint256 oldMinimumPoolBadDebt,
+        uint256 newMinimumPoolBadDebt
+    );
 
     /// @notice Emitted when wait for first bidder block count is updated
-    event WaitForFirstBidderUpdated(uint256 oldWaitForFirstBidder, uint256 newWaitForFirstBidder);
+    event WaitForFirstBidderUpdated(
+        uint256 oldWaitForFirstBidder,
+        uint256 newWaitForFirstBidder
+    );
 
     /// @notice Emitted when next bidder block limit is updated
-    event NextBidderBlockLimitUpdated(uint256 oldNextBidderBlockLimit, uint256 newNextBidderBlockLimit);
+    event NextBidderBlockLimitUpdated(
+        uint256 oldNextBidderBlockLimit,
+        uint256 newNextBidderBlockLimit
+    );
 
     /// @notice Emitted when incentiveBps is updated
     event IncentiveBpsUpdated(uint256 oldIncentiveBps, uint256 newIncentiveBps);
@@ -181,43 +206,72 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
      * @param auctionStartBlock The block number when auction started
      * @custom:event Emits BidPlaced event on success
      */
-    function placeBid(address comptroller, uint256 bidBps, uint256 auctionStartBlock) external nonReentrant {
+    function placeBid(
+        address comptroller,
+        uint256 bidBps,
+        uint256 auctionStartBlock
+    ) external nonReentrant {
         Auction storage auction = auctions[comptroller];
 
-        require(auction.startBlock == auctionStartBlock, "auction has been restarted");
+        require(
+            auction.startBlock == auctionStartBlock,
+            "auction has been restarted"
+        );
         require(_isStarted(auction), "no on-going auction");
         require(!_isStale(auction), "auction is stale, restart it");
         require(bidBps > 0, "basis points cannot be zero");
         require(bidBps <= MAX_BPS, "basis points cannot be more than 10000");
         require(
             (auction.auctionType == AuctionType.LARGE_POOL_DEBT &&
-                ((auction.highestBidder != address(0) && bidBps > auction.highestBidBps) ||
-                    (auction.highestBidder == address(0) && bidBps >= auction.startBidBps))) ||
+                ((auction.highestBidder != address(0) &&
+                    bidBps > auction.highestBidBps) ||
+                    (auction.highestBidder == address(0) &&
+                        bidBps >= auction.startBidBps))) ||
                 (auction.auctionType == AuctionType.LARGE_RISK_FUND &&
-                    ((auction.highestBidder != address(0) && bidBps < auction.highestBidBps) ||
-                        (auction.highestBidder == address(0) && bidBps <= auction.startBidBps))),
+                    ((auction.highestBidder != address(0) &&
+                        bidBps < auction.highestBidBps) ||
+                        (auction.highestBidder == address(0) &&
+                            bidBps <= auction.startBidBps))),
             "your bid is not the highest"
         );
 
         uint256 marketsCount = auction.markets.length;
         for (uint256 i; i < marketsCount; ++i) {
             LeToken leToken = LeToken(address(auction.markets[i]));
-            IERC20Upgradeable erc20 = IERC20Upgradeable(address(leToken.underlying()));
+            IERC20Upgradeable erc20 = IERC20Upgradeable(
+                address(leToken.underlying())
+            );
 
             if (auction.highestBidder != address(0)) {
-                _transferOutOrTrackDebt(erc20, auction.highestBidder, auction.bidAmount[auction.markets[i]]);
+                _transferOutOrTrackDebt(
+                    erc20,
+                    auction.highestBidder,
+                    auction.bidAmount[auction.markets[i]]
+                );
             }
             uint256 balanceBefore = erc20.balanceOf(address(this));
 
             if (auction.auctionType == AuctionType.LARGE_POOL_DEBT) {
-                uint256 currentBidAmount = ((auction.marketDebt[auction.markets[i]] * bidBps) / MAX_BPS);
-                erc20.safeTransferFrom(msg.sender, address(this), currentBidAmount);
+                uint256 currentBidAmount = ((auction.marketDebt[
+                    auction.markets[i]
+                ] * bidBps) / MAX_BPS);
+                erc20.safeTransferFrom(
+                    msg.sender,
+                    address(this),
+                    currentBidAmount
+                );
             } else {
-                erc20.safeTransferFrom(msg.sender, address(this), auction.marketDebt[auction.markets[i]]);
+                erc20.safeTransferFrom(
+                    msg.sender,
+                    address(this),
+                    auction.marketDebt[auction.markets[i]]
+                );
             }
 
             uint256 balanceAfter = erc20.balanceOf(address(this));
-            auction.bidAmount[auction.markets[i]] = balanceAfter - balanceBefore;
+            auction.bidAmount[auction.markets[i]] =
+                balanceAfter -
+                balanceBefore;
         }
 
         auction.highestBidder = msg.sender;
@@ -237,7 +291,8 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
 
         require(_isStarted(auction), "no on-going auction");
         require(
-            block.number > auction.highestBidBlock + nextBidderBlockLimit && auction.highestBidder != address(0),
+            block.number > auction.highestBidBlock + nextBidderBlockLimit &&
+                auction.highestBidder != address(0),
             "waiting for next bidder. cannot close auction"
         );
 
@@ -248,10 +303,17 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
 
         for (uint256 i; i < marketsCount; ++i) {
             LeToken leToken = LeToken(address(auction.markets[i]));
-            IERC20Upgradeable erc20 = IERC20Upgradeable(address(leToken.underlying()));
+            IERC20Upgradeable erc20 = IERC20Upgradeable(
+                address(leToken.underlying())
+            );
 
-            uint256 balanceBefore = erc20.balanceOf(address(auction.markets[i]));
-            erc20.safeTransfer(address(auction.markets[i]), auction.bidAmount[auction.markets[i]]);
+            uint256 balanceBefore = erc20.balanceOf(
+                address(auction.markets[i])
+            );
+            erc20.safeTransfer(
+                address(auction.markets[i]),
+                auction.bidAmount[auction.markets[i]]
+            );
             uint256 balanceAfter = erc20.balanceOf(address(auction.markets[i]));
             marketsDebt[i] = balanceAfter - balanceBefore;
 
@@ -263,13 +325,22 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
         if (auction.auctionType == AuctionType.LARGE_POOL_DEBT) {
             riskFundBidAmount = auction.seizedRiskFund;
         } else {
-            riskFundBidAmount = (auction.seizedRiskFund * auction.highestBidBps) / MAX_BPS;
+            riskFundBidAmount =
+                (auction.seizedRiskFund * auction.highestBidBps) /
+                MAX_BPS;
         }
 
         address convertibleBaseAsset = riskFund.convertibleBaseAsset();
 
-        uint256 transferredAmount = riskFund.transferReserveForAuction(comptroller, riskFundBidAmount);
-        _transferOutOrTrackDebt(IERC20Upgradeable(convertibleBaseAsset), auction.highestBidder, riskFundBidAmount);
+        uint256 transferredAmount = riskFund.transferReserveForAuction(
+            comptroller,
+            riskFundBidAmount
+        );
+        _transferOutOrTrackDebt(
+            IERC20Upgradeable(convertibleBaseAsset),
+            auction.highestBidder,
+            riskFundBidAmount
+        );
 
         emit AuctionClosed(
             comptroller,
@@ -288,9 +359,12 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
      * @custom:event Emits AuctionStarted event on success
      * @custom:event Errors if auctions are paused
      */
-    function startAuction(address comptroller) external nonReentrant {
+    function startAuction(
+        address comptroller,
+        bytes[] calldata priceUpdateData
+    ) external nonReentrant {
         require(!auctionsPaused, "Auctions are paused");
-        _startAuction(comptroller);
+        _startAuction(comptroller, priceUpdateData);
     }
 
     /**
@@ -298,17 +372,23 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
      * @param comptroller Address of the pool
      * @custom:event Emits AuctionRestarted event on successful restart
      */
-    function restartAuction(address comptroller) external nonReentrant {
+    function restartAuction(
+        address comptroller,
+        bytes[] calldata priceUpdateData
+    ) external nonReentrant {
         Auction storage auction = auctions[comptroller];
 
         require(!auctionsPaused, "auctions are paused");
         require(_isStarted(auction), "no on-going auction");
-        require(_isStale(auction), "you need to wait for more time for first bidder");
+        require(
+            _isStale(auction),
+            "you need to wait for more time for first bidder"
+        );
 
         auction.status = AuctionStatus.ENDED;
 
         emit AuctionRestarted(comptroller, auction.startBlock);
-        _startAuction(comptroller);
+        _startAuction(comptroller, priceUpdateData);
     }
 
     /**
@@ -317,12 +397,20 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
      * @custom:event Emits NextBidderBlockLimitUpdated on success
      * @custom:access Restricted by ACM
      */
-    function updateNextBidderBlockLimit(uint256 _nextBidderBlockLimit) external {
+    function updateNextBidderBlockLimit(
+        uint256 _nextBidderBlockLimit
+    ) external {
         _checkAccessAllowed("updateNextBidderBlockLimit(uint256)");
-        require(_nextBidderBlockLimit != 0, "_nextBidderBlockLimit must not be 0");
+        require(
+            _nextBidderBlockLimit != 0,
+            "_nextBidderBlockLimit must not be 0"
+        );
         uint256 oldNextBidderBlockLimit = nextBidderBlockLimit;
         nextBidderBlockLimit = _nextBidderBlockLimit;
-        emit NextBidderBlockLimitUpdated(oldNextBidderBlockLimit, _nextBidderBlockLimit);
+        emit NextBidderBlockLimitUpdated(
+            oldNextBidderBlockLimit,
+            _nextBidderBlockLimit
+        );
     }
 
     /**
@@ -349,7 +437,10 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
         _checkAccessAllowed("updateMinimumPoolBadDebt(uint256)");
         uint256 oldMinimumPoolBadDebt = minimumPoolBadDebt;
         minimumPoolBadDebt = _minimumPoolBadDebt;
-        emit MinimumPoolBadDebtUpdated(oldMinimumPoolBadDebt, _minimumPoolBadDebt);
+        emit MinimumPoolBadDebtUpdated(
+            oldMinimumPoolBadDebt,
+            _minimumPoolBadDebt
+        );
     }
 
     /**
@@ -362,7 +453,10 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
         _checkAccessAllowed("updateWaitForFirstBidder(uint256)");
         uint256 oldWaitForFirstBidder = waitForFirstBidder;
         waitForFirstBidder = _waitForFirstBidder;
-        emit WaitForFirstBidderUpdated(oldWaitForFirstBidder, _waitForFirstBidder);
+        emit WaitForFirstBidderUpdated(
+            oldWaitForFirstBidder,
+            _waitForFirstBidder
+        );
     }
 
     /**
@@ -410,13 +504,22 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
      * @notice Start a auction when there is not currently one active
      * @param comptroller Comptroller address of the pool
      */
-    function _startAuction(address comptroller) internal {
-        PoolRegistryInterface.LendLandPool memory pool = PoolRegistry(poolRegistry).getPoolByComptroller(comptroller);
-        require(pool.comptroller == comptroller, "comptroller doesn't exist pool registry");
+    function _startAuction(
+        address comptroller,
+        bytes[] calldata priceUpdateData
+    ) internal {
+        PoolRegistryInterface.LendLandPool memory pool = PoolRegistry(
+            poolRegistry
+        ).getPoolByComptroller(comptroller);
+        require(
+            pool.comptroller == comptroller,
+            "comptroller doesn't exist pool registry"
+        );
 
         Auction storage auction = auctions[comptroller];
         require(
-            auction.status == AuctionStatus.NOT_STARTED || auction.status == AuctionStatus.ENDED,
+            auction.status == AuctionStatus.NOT_STARTED ||
+                auction.status == AuctionStatus.ENDED,
             "auction is on-going"
         );
 
@@ -442,8 +545,10 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
         for (uint256 i; i < marketsCount; ++i) {
             uint256 marketBadDebt = leTokens[i].badDebt();
 
-            priceOracle.updatePrice(address(leTokens[i]));
-            uint256 usdValue = (priceOracle.getUnderlyingPrice(address(leTokens[i])) * marketBadDebt) / EXP_SCALE;
+            priceOracle.updatePrice(address(leTokens[i]), priceUpdateData);
+            uint256 usdValue = (priceOracle.getUnderlyingPrice(
+                address(leTokens[i])
+            ) * marketBadDebt) / EXP_SCALE;
 
             poolBadDebt = poolBadDebt + usdValue;
             auction.markets[i] = leTokens[i];
@@ -453,11 +558,16 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
 
         require(poolBadDebt >= minimumPoolBadDebt, "pool bad debt is too low");
 
-        priceOracle.updateAssetPrice(riskFund.convertibleBaseAsset());
-        uint256 riskFundBalance = (priceOracle.getPrice(riskFund.convertibleBaseAsset()) *
-            riskFund.getPoolsBaseAssetReserves(comptroller)) / EXP_SCALE;
+        priceOracle.updateAssetPrice(
+            riskFund.convertibleBaseAsset(),
+            priceUpdateData
+        );
+        uint256 riskFundBalance = (priceOracle.getPrice(
+            riskFund.convertibleBaseAsset()
+        ) * riskFund.getPoolsBaseAssetReserves(comptroller)) / EXP_SCALE;
         uint256 remainingRiskFundBalance = riskFundBalance;
-        uint256 badDebtPlusIncentive = poolBadDebt + ((poolBadDebt * incentiveBps) / MAX_BPS);
+        uint256 badDebtPlusIncentive = poolBadDebt +
+            ((poolBadDebt * incentiveBps) / MAX_BPS);
         if (badDebtPlusIncentive >= riskFundBalance) {
             auction.startBidBps =
                 (MAX_BPS * MAX_BPS * remainingRiskFundBalance) /
@@ -467,7 +577,9 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
         } else {
             uint256 maxSeizeableRiskFundBalance = badDebtPlusIncentive;
 
-            remainingRiskFundBalance = remainingRiskFundBalance - maxSeizeableRiskFundBalance;
+            remainingRiskFundBalance =
+                remainingRiskFundBalance -
+                maxSeizeableRiskFundBalance;
             auction.auctionType = AuctionType.LARGE_RISK_FUND;
             auction.startBidBps = MAX_BPS;
         }
@@ -493,8 +605,13 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
      * @param comptroller Address of the pool's comptroller
      * @return oracle The pool's price oracle
      */
-    function _getPriceOracle(address comptroller) internal view returns (ResilientOracleInterface) {
-        return ResilientOracleInterface(ComptrollerViewInterface(comptroller).oracle());
+    function _getPriceOracle(
+        address comptroller
+    ) internal view returns (ResilientOracleInterface) {
+        return
+            ResilientOracleInterface(
+                ComptrollerViewInterface(comptroller).oracle()
+            );
     }
 
     /**
@@ -502,7 +619,9 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
      * @param comptroller Address of the pool's comptroller
      * @return markets The pool's markets as LeToken array
      */
-    function _getAllMarkets(address comptroller) internal view returns (LeToken[] memory) {
+    function _getAllMarkets(
+        address comptroller
+    ) internal view returns (LeToken[] memory) {
         return ComptrollerInterface(comptroller).getAllMarkets();
     }
 
@@ -523,6 +642,8 @@ contract Shortfall is Ownable2StepUpgradeable, AccessControlledV8, ReentrancyGua
      */
     function _isStale(Auction storage auction) internal view returns (bool) {
         bool noBidder = auction.highestBidder == address(0);
-        return noBidder && (block.number > auction.startBlock + waitForFirstBidder);
+        return
+            noBidder &&
+            (block.number > auction.startBlock + waitForFirstBidder);
     }
 }

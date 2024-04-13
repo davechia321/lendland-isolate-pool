@@ -20,22 +20,80 @@ const config: HardhatUserConfig = {
   },
   solidity: {
     compilers: [
-      { version: "0.8.20" },
-      { version: "0.8.13" },
-      { version: "0.4.18" },
-      { version: "0.6.6" },
-    ],
-    settings: {
-      optimizer: {
-        enabled: true,
-      }
-    }
+      {
+        version: "0.8.20", settings: {
+          optimizer: {
+            enabled: true,
+            runs: 200,
+          },
+        },
+      },
+      {
+        version: "0.8.13", settings: {
+          optimizer: {
+            enabled: true,
+            runs: 200,
+          },
+        },
+      },
+      {
+        version: "0.4.18", settings: {
+          optimizer: {
+            enabled: true,
+            runs: 200,
+          },
+        },
+      },
+      {
+        version: "0.6.6", settings: {
+          optimizer: {
+            enabled: true,
+            runs: 200,
+          },
+        },
+      },
+      {
+        version: "0.5.16", settings: {
+          optimizer: {
+            enabled: true,
+            runs: 200,
+          },
+        },
+      },
+      {
+        version: "0.6.12", settings: {
+          optimizer: {
+            enabled: true,
+            runs: 200,
+          },
+        },
+      },
+    ]
   },
   networks: {
     hardhat: {
-      allowUnlimitedContractSize: true,
+      // allowUnlimitedContractSize: true,
       loggingEnabled: false,
+      saveDeployments: false,
       live: false,
+    },
+    bobamainnet: {
+      url: "https://replica.boba.network",
+      chainId: 288,
+      live: true,
+      accounts: process.env.DEPLOYER_PRIVATE_KEY ? [`0x${process.env.DEPLOYER_PRIVATE_KEY}`] : [],
+    },
+    bobatestnet: {
+      url: "https://goerli.boba.network",
+      chainId: 2888,
+      live: true,
+      accounts: process.env.DEPLOYER_PRIVATE_KEY ? [`0x${process.env.DEPLOYER_PRIVATE_KEY}`] : [],
+    },
+    sepolia: {
+      url: "https://eth-sepolia-public.unifra.io",
+      chainId: 11155111,
+      live: true,
+      accounts: process.env.DEPLOYER_PRIVATE_KEY ? [`0x${process.env.DEPLOYER_PRIVATE_KEY}`] : [],
     },
   },
   // Hardhat deploy

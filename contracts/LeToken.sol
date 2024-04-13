@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma solidity 0.8.13;
 
-import { Ownable2StepUpgradeable } from "@openzeppelin/contracts-upgradeable/access/Ownable2StepUpgradeable.sol";
-import { IERC20Upgradeable } from "@openzeppelin/contracts-upgradeable/token/ERC20/IERC20Upgradeable.sol";
-import { SafeERC20Upgradeable } from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
-import { AccessControlledV8 } from "./access-controll/AccessControlledV8.sol";
-import { IProtocolShareReserve } from "./access-controll/IProtocolShareReserve.sol";
+import {Ownable2StepUpgradeable} from "@openzeppelin/contracts-upgradeable/access/Ownable2StepUpgradeable.sol";
+import {IERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/IERC20Upgradeable.sol";
+import {SafeERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
+import {AccessControlledV8} from "./access-controll/AccessControlledV8.sol";
+import {IProtocolShareReserve} from "./access-controll/IProtocolShareReserve.sol";
 
-import { LeTokenInterface } from "./LeTokenInterfaces.sol";
-import { ComptrollerInterface, ComptrollerViewInterface } from "./ComptrollerInterface.sol";
-import { TokenErrorReporter } from "./ErrorReporter.sol";
-import { InterestRateModel } from "./InterestRateModel.sol";
-import { ExponentialNoError } from "./ExponentialNoError.sol";
-import { ensureNonzeroAddress } from "./lib/validators.sol";
+import {LeTokenInterface} from "./LeTokenInterfaces.sol";
+import {ComptrollerInterface, ComptrollerViewInterface} from "./ComptrollerInterface.sol";
+import {TokenErrorReporter} from "./ErrorReporter.sol";
+import {InterestRateModel} from "./InterestRateModel.sol";
+import {ExponentialNoError} from "./ExponentialNoError.sol";
+import {ensureNonzeroAddress} from "./lib/validators.sol";
 
 /**
  * @title LeToken
@@ -129,7 +129,10 @@ contract LeToken is
      * @custom:error TransferNotAllowed is thrown if trying to transfer to self
      * @custom:access Not restricted
      */
-    function transfer(address dst, uint256 amount) external override nonReentrant returns (bool) {
+    function transfer(
+        address dst,
+        uint256 amount
+    ) external override nonReentrant returns (bool) {
         _transferTokens(msg.sender, msg.sender, dst, amount);
         return true;
     }
@@ -144,7 +147,11 @@ contract LeToken is
      * @custom:error TransferNotAllowed is thrown if trying to transfer to self
      * @custom:access Not restricted
      */
-    function transferFrom(address src, address dst, uint256 amount) external override nonReentrant returns (bool) {
+    function transferFrom(
+        address src,
+        address dst,
+        uint256 amount
+    ) external override nonReentrant returns (bool) {
         _transferTokens(msg.sender, src, dst, amount);
         return true;
     }
@@ -160,7 +167,10 @@ contract LeToken is
      * @custom:access Not restricted
      * @custom:error ZeroAddressNotAllowed is thrown when spender address is zero
      */
-    function approve(address spender, uint256 amount) external override returns (bool) {
+    function approve(
+        address spender,
+        uint256 amount
+    ) external override returns (bool) {
         ensureNonzeroAddress(spender);
 
         address src = msg.sender;
@@ -178,7 +188,10 @@ contract LeToken is
      * @custom:access Not restricted
      * @custom:error ZeroAddressNotAllowed is thrown when spender address is zero
      */
-    function increaseAllowance(address spender, uint256 addedValue) external override returns (bool) {
+    function increaseAllowance(
+        address spender,
+        uint256 addedValue
+    ) external override returns (bool) {
         ensureNonzeroAddress(spender);
 
         address src = msg.sender;
@@ -199,12 +212,18 @@ contract LeToken is
      * @custom:access Not restricted
      * @custom:error ZeroAddressNotAllowed is thrown when spender address is zero
      */
-    function decreaseAllowance(address spender, uint256 subtractedValue) external override returns (bool) {
+    function decreaseAllowance(
+        address spender,
+        uint256 subtractedValue
+    ) external override returns (bool) {
         ensureNonzeroAddress(spender);
 
         address src = msg.sender;
         uint256 currentAllowance = transferAllowances[src][spender];
-        require(currentAllowance >= subtractedValue, "decreased allowance below zero");
+        require(
+            currentAllowance >= subtractedValue,
+            "decreased allowance below zero"
+        );
         unchecked {
             currentAllowance -= subtractedValue;
         }
@@ -221,8 +240,10 @@ contract LeToken is
      * @param owner The address of the account to query
      * @return amount The amount of underlying owned by `owner`
      */
-    function balanceOfUnderlying(address owner) external override returns (uint256) {
-        Exp memory exchangeRate = Exp({ mantissa: exchangeRateCurrent() });
+    function balanceOfUnderlying(
+        address owner
+    ) external override returns (uint256) {
+        Exp memory exchangeRate = Exp({mantissa: exchangeRateCurrent()});
         return mul_ScalarTruncate(exchangeRate, accountTokens[owner]);
     }
 
@@ -230,7 +251,12 @@ contract LeToken is
      * @notice Returns the current total borrows plus accrued interest
      * @return totalBorrows The total borrows with interest
      */
-    function totalBorrowsCurrent() external override nonReentrant returns (uint256) {
+    function totalBorrowsCurrent()
+        external
+        override
+        nonReentrant
+        returns (uint256)
+    {
         accrueInterest();
         return totalBorrows;
     }
@@ -240,7 +266,9 @@ contract LeToken is
      * @param account The address whose balance should be calculated after updating borrowIndex
      * @return borrowBalance The calculated balance
      */
-    function borrowBalanceCurrent(address account) external override nonReentrant returns (uint256) {
+    function borrowBalanceCurrent(
+        address account
+    ) external override nonReentrant returns (uint256) {
         accrueInterest();
         return _borrowBalanceStored(account);
     }
@@ -253,7 +281,9 @@ contract LeToken is
      * @custom:event Emits Mint and Transfer events; may emit AccrueInterest
      * @custom:access Not restricted
      */
-    function mint(uint256 mintAmount) external override nonReentrant returns (uint256) {
+    function mint(
+        uint256 mintAmount
+    ) external override nonReentrant returns (uint256) {
         accrueInterest();
 
         _mintFresh(msg.sender, msg.sender, mintAmount);
@@ -270,7 +300,10 @@ contract LeToken is
      * @custom:access Not restricted
      * @custom:error ZeroAddressNotAllowed is thrown when minter address is zero
      */
-    function mintBehalf(address minter, uint256 mintAmount) external override nonReentrant returns (uint256) {
+    function mintBehalf(
+        address minter,
+        uint256 mintAmount
+    ) external override nonReentrant returns (uint256) {
         ensureNonzeroAddress(minter);
 
         accrueInterest();
@@ -288,10 +321,13 @@ contract LeToken is
      * @custom:error RedeemTransferOutNotPossible is thrown when the protocol has insufficient cash
      * @custom:access Not restricted
      */
-    function redeem(uint256 redeemTokens) external override nonReentrant returns (uint256) {
+    function redeem(
+        uint256 redeemTokens,
+        bytes[] calldata priceUpdateData
+    ) external override nonReentrant returns (uint256) {
         accrueInterest();
 
-        _redeemFresh(msg.sender, msg.sender, redeemTokens, 0);
+        _redeemFresh(msg.sender, msg.sender, redeemTokens, 0, priceUpdateData);
         return NO_ERROR;
     }
 
@@ -307,12 +343,16 @@ contract LeToken is
      * @custom:event Emits Redeem and Transfer events; may emit AccrueInterest
      * @custom:access Not restricted
      */
-    function redeemBehalf(address redeemer, uint256 redeemTokens) external override nonReentrant returns (uint256) {
+    function redeemBehalf(
+        address redeemer,
+        uint256 redeemTokens,
+        bytes[] calldata priceUpdateData
+    ) external override nonReentrant returns (uint256) {
         _ensureSenderIsDelegateOf(redeemer);
 
         accrueInterest();
 
-        _redeemFresh(redeemer, msg.sender, redeemTokens, 0);
+        _redeemFresh(redeemer, msg.sender, redeemTokens, 0, priceUpdateData);
         return NO_ERROR;
     }
 
@@ -322,10 +362,13 @@ contract LeToken is
      * @param redeemAmount The amount of underlying to receive from redeeming leTokens
      * @return error Always NO_ERROR for compatibility with LendLand core tooling
      */
-    function redeemUnderlying(uint256 redeemAmount) external override nonReentrant returns (uint256) {
+    function redeemUnderlying(
+        uint256 redeemAmount,
+        bytes[] calldata priceUpdateData
+    ) external override nonReentrant returns (uint256) {
         accrueInterest();
 
-        _redeemFresh(msg.sender, msg.sender, 0, redeemAmount);
+        _redeemFresh(msg.sender, msg.sender, 0, redeemAmount, priceUpdateData);
         return NO_ERROR;
     }
 
@@ -342,13 +385,14 @@ contract LeToken is
      */
     function redeemUnderlyingBehalf(
         address redeemer,
-        uint256 redeemAmount
+        uint256 redeemAmount,
+        bytes[] calldata priceUpdateData
     ) external override nonReentrant returns (uint256) {
         _ensureSenderIsDelegateOf(redeemer);
 
         accrueInterest();
 
-        _redeemFresh(redeemer, msg.sender, 0, redeemAmount);
+        _redeemFresh(redeemer, msg.sender, 0, redeemAmount, priceUpdateData);
         return NO_ERROR;
     }
 
@@ -360,10 +404,13 @@ contract LeToken is
      * @custom:error BorrowCashNotAvailable is thrown when the protocol has insufficient cash
      * @custom:access Not restricted
      */
-    function borrow(uint256 borrowAmount) external override nonReentrant returns (uint256) {
+    function borrow(
+        uint256 borrowAmount,
+        bytes[] calldata priceUpdateData
+    ) external override nonReentrant returns (uint256) {
         accrueInterest();
 
-        _borrowFresh(msg.sender, msg.sender, borrowAmount);
+        _borrowFresh(msg.sender, msg.sender, borrowAmount, priceUpdateData);
         return NO_ERROR;
     }
 
@@ -378,11 +425,15 @@ contract LeToken is
      * @custom:event Emits Borrow event; may emit AccrueInterest
      * @custom:access Not restricted
      */
-    function borrowBehalf(address borrower, uint256 borrowAmount) external override returns (uint256) {
+    function borrowBehalf(
+        address borrower,
+        uint256 borrowAmount,
+        bytes[] calldata priceUpdateData
+    ) external override returns (uint256) {
         _ensureSenderIsDelegateOf(borrower);
         accrueInterest();
 
-        _borrowFresh(borrower, msg.sender, borrowAmount);
+        _borrowFresh(borrower, msg.sender, borrowAmount, priceUpdateData);
         return NO_ERROR;
     }
 
@@ -393,10 +444,13 @@ contract LeToken is
      * @custom:event Emits RepayBorrow event; may emit AccrueInterest
      * @custom:access Not restricted
      */
-    function repayBorrow(uint256 repayAmount) external override nonReentrant returns (uint256) {
+    function repayBorrow(
+        uint256 repayAmount,
+        bytes[] calldata priceUpdateData
+    ) external override nonReentrant returns (uint256) {
         accrueInterest();
 
-        _repayBorrowFresh(msg.sender, msg.sender, repayAmount);
+        _repayBorrowFresh(msg.sender, msg.sender, repayAmount, priceUpdateData);
         return NO_ERROR;
     }
 
@@ -408,10 +462,14 @@ contract LeToken is
      * @custom:event Emits RepayBorrow event; may emit AccrueInterest
      * @custom:access Not restricted
      */
-    function repayBorrowBehalf(address borrower, uint256 repayAmount) external override nonReentrant returns (uint256) {
+    function repayBorrowBehalf(
+        address borrower,
+        uint256 repayAmount,
+        bytes[] calldata priceUpdateData
+    ) external override nonReentrant returns (uint256) {
         accrueInterest();
 
-        _repayBorrowFresh(msg.sender, borrower, repayAmount);
+        _repayBorrowFresh(msg.sender, borrower, repayAmount, priceUpdateData);
         return NO_ERROR;
     }
 
@@ -433,9 +491,17 @@ contract LeToken is
     function liquidateBorrow(
         address borrower,
         uint256 repayAmount,
-        LeTokenInterface leTokenCollateral
+        LeTokenInterface leTokenCollateral,
+        bytes[] calldata priceUpdateData
     ) external override returns (uint256) {
-        _liquidateBorrow(msg.sender, borrower, repayAmount, leTokenCollateral, false);
+        _liquidateBorrow(
+            msg.sender,
+            borrower,
+            repayAmount,
+            leTokenCollateral,
+            false,
+            priceUpdateData
+        );
         return NO_ERROR;
     }
 
@@ -448,16 +514,25 @@ contract LeToken is
      * @custom:error ProtocolSeizeShareTooBig is thrown when the new seize share is too high
      * @custom:access Controlled by AccessControlManager
      */
-    function setProtocolSeizeShare(uint256 newProtocolSeizeShareMantissa_) external {
+    function setProtocolSeizeShare(
+        uint256 newProtocolSeizeShareMantissa_
+    ) external {
         _checkAccessAllowed("setProtocolSeizeShare(uint256)");
-        uint256 liquidationIncentive = ComptrollerViewInterface(address(comptroller)).liquidationIncentiveMantissa();
-        if (newProtocolSeizeShareMantissa_ + MANTISSA_ONE > liquidationIncentive) {
+        uint256 liquidationIncentive = ComptrollerViewInterface(
+            address(comptroller)
+        ).liquidationIncentiveMantissa();
+        if (
+            newProtocolSeizeShareMantissa_ + MANTISSA_ONE > liquidationIncentive
+        ) {
             revert ProtocolSeizeShareTooBig();
         }
 
         uint256 oldProtocolSeizeShareMantissa = protocolSeizeShareMantissa;
         protocolSeizeShareMantissa = newProtocolSeizeShareMantissa_;
-        emit NewProtocolSeizeShare(oldProtocolSeizeShareMantissa, newProtocolSeizeShareMantissa_);
+        emit NewProtocolSeizeShare(
+            oldProtocolSeizeShareMantissa,
+            newProtocolSeizeShareMantissa_
+        );
     }
 
     /**
@@ -469,7 +544,9 @@ contract LeToken is
      * @custom:error SetReserveFactorBoundsCheck is thrown when the new reserve factor is too high
      * @custom:access Controlled by AccessControlManager
      */
-    function setReserveFactor(uint256 newReserveFactorMantissa) external override nonReentrant {
+    function setReserveFactor(
+        uint256 newReserveFactorMantissa
+    ) external override nonReentrant {
         _checkAccessAllowed("setReserveFactor(uint256)");
 
         accrueInterest();
@@ -485,7 +562,9 @@ contract LeToken is
      * @custom:error ReduceReservesCashValidation is thrown when trying to withdraw more cash than the reserves have
      * @custom:access Not restricted
      */
-    function reduceReserves(uint256 reduceAmount) external override nonReentrant {
+    function reduceReserves(
+        uint256 reduceAmount
+    ) external override nonReentrant {
         accrueInterest();
         if (reduceReservesBlockNumber == _getBlockNumber()) return;
         _reduceReservesFresh(reduceAmount);
@@ -510,7 +589,9 @@ contract LeToken is
      * @custom:error Unauthorized error is thrown when the call is not authorized by AccessControlManager
      * @custom:access Controlled by AccessControlManager
      */
-    function setInterestRateModel(InterestRateModel newInterestRateModel) external override {
+    function setInterestRateModel(
+        InterestRateModel newInterestRateModel
+    ) external override {
         _checkAccessAllowed("setInterestRateModel(address)");
 
         accrueInterest();
@@ -531,9 +612,14 @@ contract LeToken is
      * @custom:error HealBorrowUnauthorized is thrown when the request does not come from Comptroller
      * @custom:access Only Comptroller
      */
-    function healBorrow(address payer, address borrower, uint256 repayAmount) external override nonReentrant {
+    function healBorrow(
+        address payer,
+        address borrower,
+        uint256 repayAmount,
+        bytes[] calldata priceUpdateData
+    ) external override nonReentrant {
         if (repayAmount != 0) {
-            comptroller.preRepayHook(address(this), borrower);
+            comptroller.preRepayHook(address(this), borrower, priceUpdateData);
         }
 
         if (msg.sender != address(comptroller)) {
@@ -567,8 +653,19 @@ contract LeToken is
             badDebt = badDebtNew;
 
             // We treat healing as "repayment", where leToken is the payer
-            emit RepayBorrow(address(this), borrower, badDebtDelta, 0, totalBorrowsNew);
-            emit BadDebtIncreased(borrower, badDebtDelta, badDebtOld, badDebtNew);
+            emit RepayBorrow(
+                address(this),
+                borrower,
+                badDebtDelta,
+                0,
+                totalBorrowsNew
+            );
+            emit BadDebtIncreased(
+                borrower,
+                badDebtDelta,
+                badDebtOld,
+                badDebtNew
+            );
         }
 
         accountBorrows[borrower].principal = 0;
@@ -601,12 +698,20 @@ contract LeToken is
         address borrower,
         uint256 repayAmount,
         LeTokenInterface leTokenCollateral,
-        bool skipLiquidityCheck
+        bool skipLiquidityCheck,
+        bytes[] calldata priceUpdateData
     ) external override {
         if (msg.sender != address(comptroller)) {
             revert ForceLiquidateBorrowUnauthorized();
         }
-        _liquidateBorrow(liquidator, borrower, repayAmount, leTokenCollateral, skipLiquidityCheck);
+        _liquidateBorrow(
+            liquidator,
+            borrower,
+            repayAmount,
+            leTokenCollateral,
+            skipLiquidityCheck,
+            priceUpdateData
+        );
     }
 
     /**
@@ -620,7 +725,11 @@ contract LeToken is
      * @custom:error LiquidateSeizeLiquidatorIsBorrower is thrown when trying to liquidate self
      * @custom:access Not restricted
      */
-    function seize(address liquidator, address borrower, uint256 seizeTokens) external override nonReentrant {
+    function seize(
+        address liquidator,
+        address borrower,
+        uint256 seizeTokens
+    ) external override nonReentrant {
         _seize(msg.sender, liquidator, borrower, seizeTokens);
     }
 
@@ -632,8 +741,14 @@ contract LeToken is
      * @custom:access Only Shortfall contract
      */
     function badDebtRecovered(uint256 recoveredAmount_) external {
-        require(msg.sender == shortfall, "only shortfall contract can update bad debt");
-        require(recoveredAmount_ <= badDebt, "more than bad debt recovered from auction");
+        require(
+            msg.sender == shortfall,
+            "only shortfall contract can update bad debt"
+        );
+        require(
+            recoveredAmount_ <= badDebt,
+            "more than bad debt recovered from auction"
+        );
 
         uint256 badDebtOld = badDebt;
         uint256 badDebtNew = badDebtOld - recoveredAmount_;
@@ -648,7 +763,9 @@ contract LeToken is
      * @custom:error ZeroAddressNotAllowed is thrown when protocol share reserve address is zero
      * @custom:access Only Governance
      */
-    function setProtocolShareReserve(address payable protocolShareReserve_) external onlyOwner {
+    function setProtocolShareReserve(
+        address payable protocolShareReserve_
+    ) external onlyOwner {
         _setProtocolShareReserve(protocolShareReserve_);
     }
 
@@ -668,8 +785,14 @@ contract LeToken is
      * @custom:access Only Governance
      */
     function sweepToken(IERC20Upgradeable token) external override {
-        require(msg.sender == owner(), "LeToken::sweepToken: only admin can sweep tokens");
-        require(address(token) != underlying, "LeToken::sweepToken: can not sweep underlying token");
+        require(
+            msg.sender == owner(),
+            "LeToken::sweepToken: only admin can sweep tokens"
+        );
+        require(
+            address(token) != underlying,
+            "LeToken::sweepToken: can not sweep underlying token"
+        );
         uint256 balance = token.balanceOf(address(this));
         token.safeTransfer(owner(), balance);
 
@@ -681,10 +804,15 @@ contract LeToken is
      * @param _newReduceReservesBlockDelta block difference value
      * @custom:access Only Governance
      */
-    function setReduceReservesBlockDelta(uint256 _newReduceReservesBlockDelta) external {
+    function setReduceReservesBlockDelta(
+        uint256 _newReduceReservesBlockDelta
+    ) external {
         _checkAccessAllowed("setReduceReservesBlockDelta(uint256)");
         require(_newReduceReservesBlockDelta > 0, "Invalid Input");
-        emit NewReduceReservesBlockDelta(reduceReservesBlockDelta, _newReduceReservesBlockDelta);
+        emit NewReduceReservesBlockDelta(
+            reduceReservesBlockDelta,
+            _newReduceReservesBlockDelta
+        );
         reduceReservesBlockDelta = _newReduceReservesBlockDelta;
     }
 
@@ -694,7 +822,10 @@ contract LeToken is
      * @param spender The address of the account which may transfer tokens
      * @return amount The number of tokens allowed to be spent (type(uint256).max means infinite)
      */
-    function allowance(address owner, address spender) external view override returns (uint256) {
+    function allowance(
+        address owner,
+        address spender
+    ) external view override returns (uint256) {
         return transferAllowances[owner][spender];
     }
 
@@ -722,9 +853,19 @@ contract LeToken is
         external
         view
         override
-        returns (uint256 error, uint256 leTokenBalance, uint256 borrowBalance, uint256 exchangeRate)
+        returns (
+            uint256 error,
+            uint256 leTokenBalance,
+            uint256 borrowBalance,
+            uint256 exchangeRate
+        )
     {
-        return (NO_ERROR, accountTokens[account], _borrowBalanceStored(account), _exchangeRateStored());
+        return (
+            NO_ERROR,
+            accountTokens[account],
+            _borrowBalanceStored(account),
+            _exchangeRateStored()
+        );
     }
 
     /**
@@ -740,7 +881,13 @@ contract LeToken is
      * @return rate The borrow interest rate per block, scaled by 1e18
      */
     function borrowRatePerBlock() external view override returns (uint256) {
-        return interestRateModel.getBorrowRate(_getCashPrior(), totalBorrows, totalReserves, badDebt);
+        return
+            interestRateModel.getBorrowRate(
+                _getCashPrior(),
+                totalBorrows,
+                totalReserves,
+                badDebt
+            );
     }
 
     /**
@@ -763,7 +910,9 @@ contract LeToken is
      * @param account The address whose balance should be calculated
      * @return borrowBalance The calculated balance
      */
-    function borrowBalanceStored(address account) external view override returns (uint256) {
+    function borrowBalanceStored(
+        address account
+    ) external view override returns (uint256) {
         return _borrowBalanceStored(account);
     }
 
@@ -780,7 +929,12 @@ contract LeToken is
      * @notice Accrue interest then return the up-to-date exchange rate
      * @return exchangeRate Calculated exchange rate scaled by 1e18
      */
-    function exchangeRateCurrent() public override nonReentrant returns (uint256) {
+    function exchangeRateCurrent()
+        public
+        override
+        nonReentrant
+        returns (uint256)
+    {
         accrueInterest();
         return _exchangeRateStored();
     }
@@ -812,8 +966,16 @@ contract LeToken is
         uint256 borrowIndexPrior = borrowIndex;
 
         /* Calculate the current borrow interest rate */
-        uint256 borrowRateMantissa = interestRateModel.getBorrowRate(cashPrior, borrowsPrior, reservesPrior, badDebt);
-        require(borrowRateMantissa <= MAX_BORROW_RATE_MANTISSA, "borrow rate is absurdly high");
+        uint256 borrowRateMantissa = interestRateModel.getBorrowRate(
+            cashPrior,
+            borrowsPrior,
+            reservesPrior,
+            badDebt
+        );
+        require(
+            borrowRateMantissa <= MAX_BORROW_RATE_MANTISSA,
+            "borrow rate is absurdly high"
+        );
 
         /* Calculate the number of blocks elapsed since the last accrual */
         uint256 blockDelta = currentBlockNumber - accrualBlockNumberPrior;
@@ -827,15 +989,25 @@ contract LeToken is
          *  borrowIndexNew = simpleInterestFactor * borrowIndex + borrowIndex
          */
 
-        Exp memory simpleInterestFactor = mul_(Exp({ mantissa: borrowRateMantissa }), blockDelta);
-        uint256 interestAccumulated = mul_ScalarTruncate(simpleInterestFactor, borrowsPrior);
+        Exp memory simpleInterestFactor = mul_(
+            Exp({mantissa: borrowRateMantissa}),
+            blockDelta
+        );
+        uint256 interestAccumulated = mul_ScalarTruncate(
+            simpleInterestFactor,
+            borrowsPrior
+        );
         uint256 totalBorrowsNew = interestAccumulated + borrowsPrior;
         uint256 totalReservesNew = mul_ScalarTruncateAddUInt(
-            Exp({ mantissa: reserveFactorMantissa }),
+            Exp({mantissa: reserveFactorMantissa}),
             interestAccumulated,
             reservesPrior
         );
-        uint256 borrowIndexNew = mul_ScalarTruncateAddUInt(simpleInterestFactor, borrowIndexPrior, borrowIndexPrior);
+        uint256 borrowIndexNew = mul_ScalarTruncateAddUInt(
+            simpleInterestFactor,
+            borrowIndexPrior,
+            borrowIndexPrior
+        );
 
         /////////////////////////
         // EFFECTS & INTERACTIONS
@@ -847,7 +1019,10 @@ contract LeToken is
         totalBorrows = totalBorrowsNew;
         totalReserves = totalReservesNew;
 
-        if (currentBlockNumber - reduceReservesBlockNumber >= reduceReservesBlockDelta) {
+        if (
+            currentBlockNumber - reduceReservesBlockNumber >=
+            reduceReservesBlockDelta
+        ) {
             reduceReservesBlockNumber = currentBlockNumber;
             if (cashPrior < totalReservesNew) {
                 _reduceReservesFresh(cashPrior);
@@ -857,7 +1032,12 @@ contract LeToken is
         }
 
         /* We emit an AccrueInterest event */
-        emit AccrueInterest(cashPrior, interestAccumulated, borrowIndexNew, totalBorrowsNew);
+        emit AccrueInterest(
+            cashPrior,
+            interestAccumulated,
+            borrowIndexNew,
+            totalBorrowsNew
+        );
 
         return NO_ERROR;
     }
@@ -869,7 +1049,11 @@ contract LeToken is
      * @param minter The address of the account which is supplying the assets
      * @param mintAmount The amount of the underlying asset to supply
      */
-    function _mintFresh(address payer, address minter, uint256 mintAmount) internal {
+    function _mintFresh(
+        address payer,
+        address minter,
+        uint256 mintAmount
+    ) internal {
         /* Fail if mint not allowed */
         comptroller.preMintHook(address(this), minter, mintAmount);
 
@@ -878,7 +1062,7 @@ contract LeToken is
             revert MintFreshnessCheck();
         }
 
-        Exp memory exchangeRate = Exp({ mantissa: _exchangeRateStored() });
+        Exp memory exchangeRate = Exp({mantissa: _exchangeRateStored()});
 
         /////////////////////////
         // EFFECTS & INTERACTIONS
@@ -915,7 +1099,12 @@ contract LeToken is
         emit Transfer(address(0), minter, mintTokens);
 
         /* We call the defense and prime accrue interest hook */
-        comptroller.mintVerify(address(this), minter, actualMintAmount, mintTokens);
+        comptroller.mintVerify(
+            address(this),
+            minter,
+            actualMintAmount,
+            mintTokens
+        );
     }
 
     /**
@@ -927,8 +1116,17 @@ contract LeToken is
      * @param redeemTokensIn The number of leTokens to redeem into underlying (only one of redeemTokensIn or redeemAmountIn may be non-zero)
      * @param redeemAmountIn The number of underlying tokens to receive from redeeming leTokens (only one of redeemTokensIn or redeemAmountIn may be non-zero)
      */
-    function _redeemFresh(address redeemer, address receiver, uint256 redeemTokensIn, uint256 redeemAmountIn) internal {
-        require(redeemTokensIn == 0 || redeemAmountIn == 0, "one of redeemTokensIn or redeemAmountIn must be zero");
+    function _redeemFresh(
+        address redeemer,
+        address receiver,
+        uint256 redeemTokensIn,
+        uint256 redeemAmountIn,
+        bytes[] calldata priceUpdateData
+    ) internal {
+        require(
+            redeemTokensIn == 0 || redeemAmountIn == 0,
+            "one of redeemTokensIn or redeemAmountIn must be zero"
+        );
 
         /* Verify market's block number equals current block number */
         if (accrualBlockNumber != _getBlockNumber()) {
@@ -936,7 +1134,7 @@ contract LeToken is
         }
 
         /* exchangeRate = invoke Exchange Rate Stored() */
-        Exp memory exchangeRate = Exp({ mantissa: _exchangeRateStored() });
+        Exp memory exchangeRate = Exp({mantissa: _exchangeRateStored()});
 
         uint256 redeemTokens;
         uint256 redeemAmount;
@@ -956,7 +1154,8 @@ contract LeToken is
             redeemTokens = div_(redeemAmountIn, exchangeRate);
 
             uint256 _redeemAmount = mul_(redeemTokens, exchangeRate);
-            if (_redeemAmount != 0 && _redeemAmount != redeemAmountIn) redeemTokens++; // round up
+            if (_redeemAmount != 0 && _redeemAmount != redeemAmountIn)
+                redeemTokens++; // round up
         }
 
         // redeemAmount = exchangeRate * redeemTokens
@@ -968,7 +1167,12 @@ contract LeToken is
         }
 
         /* Fail if redeem not allowed */
-        comptroller.preRedeemHook(address(this), redeemer, redeemTokens);
+        comptroller.preRedeemHook(
+            address(this),
+            redeemer,
+            redeemTokens,
+            priceUpdateData
+        );
 
         /* Fail gracefully if protocol has insufficient cash */
         if (_getCashPrior() - totalReserves < redeemAmount) {
@@ -999,7 +1203,12 @@ contract LeToken is
         emit Redeem(redeemer, redeemAmount, redeemTokens, balanceAfter);
 
         /* We call the defense and prime accrue interest hook */
-        comptroller.redeemVerify(address(this), redeemer, redeemAmount, redeemTokens);
+        comptroller.redeemVerify(
+            address(this),
+            redeemer,
+            redeemAmount,
+            redeemTokens
+        );
     }
 
     /**
@@ -1008,9 +1217,19 @@ contract LeToken is
      * @param receiver The receiver of the tokens, if called by a delegate
      * @param borrowAmount The amount of the underlying asset to borrow
      */
-    function _borrowFresh(address borrower, address receiver, uint256 borrowAmount) internal {
+    function _borrowFresh(
+        address borrower,
+        address receiver,
+        uint256 borrowAmount,
+        bytes[] calldata priceUpdateData
+    ) internal {
         /* Fail if borrow not allowed */
-        comptroller.preBorrowHook(address(this), borrower, borrowAmount);
+        comptroller.preBorrowHook(
+            address(this),
+            borrower,
+            borrowAmount,
+            priceUpdateData
+        );
 
         /* Verify market's block number equals current block number */
         if (accrualBlockNumber != _getBlockNumber()) {
@@ -1064,9 +1283,14 @@ contract LeToken is
      * @param repayAmount the amount of underlying tokens being returned, or type(uint256).max for the full outstanding amount
      * @return (uint) the actual repayment amount.
      */
-    function _repayBorrowFresh(address payer, address borrower, uint256 repayAmount) internal returns (uint256) {
+    function _repayBorrowFresh(
+        address payer,
+        address borrower,
+        uint256 repayAmount,
+        bytes[] calldata priceUpdateData
+    ) internal returns (uint256) {
         /* Fail if repayBorrow not allowed */
-        comptroller.preRepayHook(address(this), borrower);
+        comptroller.preRepayHook(address(this), borrower, priceUpdateData);
 
         /* Verify market's block number equals current block number */
         if (accrualBlockNumber != _getBlockNumber()) {
@@ -1076,7 +1300,9 @@ contract LeToken is
         /* We fetch the amount the borrower owes, with accumulated interest */
         uint256 accountBorrowsPrev = _borrowBalanceStored(borrower);
 
-        uint256 repayAmountFinal = repayAmount >= accountBorrowsPrev ? accountBorrowsPrev : repayAmount;
+        uint256 repayAmountFinal = repayAmount >= accountBorrowsPrev
+            ? accountBorrowsPrev
+            : repayAmount;
 
         /////////////////////////
         // EFFECTS & INTERACTIONS
@@ -1104,10 +1330,22 @@ contract LeToken is
         totalBorrows = totalBorrowsNew;
 
         /* We emit a RepayBorrow event */
-        emit RepayBorrow(payer, borrower, actualRepayAmount, accountBorrowsNew, totalBorrowsNew);
+        emit RepayBorrow(
+            payer,
+            borrower,
+            actualRepayAmount,
+            accountBorrowsNew,
+            totalBorrowsNew
+        );
 
         /* We call the defense and prime accrue interest hook */
-        comptroller.repayBorrowVerify(address(this), payer, borrower, actualRepayAmount, borrowIndex);
+        comptroller.repayBorrowVerify(
+            address(this),
+            payer,
+            borrower,
+            actualRepayAmount,
+            borrowIndex
+        );
 
         return actualRepayAmount;
     }
@@ -1127,7 +1365,8 @@ contract LeToken is
         address borrower,
         uint256 repayAmount,
         LeTokenInterface leTokenCollateral,
-        bool skipLiquidityCheck
+        bool skipLiquidityCheck,
+        bytes[] calldata priceUpdateData
     ) internal nonReentrant {
         accrueInterest();
 
@@ -1137,7 +1376,14 @@ contract LeToken is
             revert LiquidateAccrueCollateralInterestFailed(error);
         }
 
-        _liquidateBorrowFresh(liquidator, borrower, repayAmount, leTokenCollateral, skipLiquidityCheck);
+        _liquidateBorrowFresh(
+            liquidator,
+            borrower,
+            repayAmount,
+            leTokenCollateral,
+            skipLiquidityCheck,
+            priceUpdateData
+        );
     }
 
     /**
@@ -1155,7 +1401,8 @@ contract LeToken is
         address borrower,
         uint256 repayAmount,
         LeTokenInterface leTokenCollateral,
-        bool skipLiquidityCheck
+        bool skipLiquidityCheck,
+        bytes[] calldata priceUpdateData
     ) internal {
         /* Fail if liquidate not allowed */
         comptroller.preLiquidateHook(
@@ -1163,7 +1410,8 @@ contract LeToken is
             address(leTokenCollateral),
             borrower,
             repayAmount,
-            skipLiquidityCheck
+            skipLiquidityCheck,
+            priceUpdateData
         );
 
         /* Verify market's block number equals current block number */
@@ -1192,22 +1440,34 @@ contract LeToken is
         }
 
         /* Fail if repayBorrow fails */
-        uint256 actualRepayAmount = _repayBorrowFresh(liquidator, borrower, repayAmount);
+        uint256 actualRepayAmount = _repayBorrowFresh(
+            liquidator,
+            borrower,
+            repayAmount,
+            priceUpdateData
+        );
 
         /////////////////////////
         // EFFECTS & INTERACTIONS
         // (No safe failures beyond this point)
 
         /* We calculate the number of collateral tokens that will be seized */
-        (uint256 amountSeizeError, uint256 seizeTokens) = comptroller.liquidateCalculateSeizeTokens(
-            address(this),
-            address(leTokenCollateral),
-            actualRepayAmount
+        (uint256 amountSeizeError, uint256 seizeTokens) = comptroller
+            .liquidateCalculateSeizeTokens(
+                address(this),
+                address(leTokenCollateral),
+                actualRepayAmount
+            );
+        require(
+            amountSeizeError == NO_ERROR,
+            "LIQUIDATE_COMPTROLLER_CALCULATE_AMOUNT_SEIZE_FAILED"
         );
-        require(amountSeizeError == NO_ERROR, "LIQUIDATE_COMPTROLLER_CALCULATE_AMOUNT_SEIZE_FAILED");
 
         /* Revert if borrower collateral token balance < seizeTokens */
-        require(leTokenCollateral.balanceOf(borrower) >= seizeTokens, "LIQUIDATE_SEIZE_TOO_MUCH");
+        require(
+            leTokenCollateral.balanceOf(borrower) >= seizeTokens,
+            "LIQUIDATE_SEIZE_TOO_MUCH"
+        );
 
         // If this is also the collateral, call _seize internally to avoid re-entrancy, otherwise make an external call
         if (address(leTokenCollateral) == address(this)) {
@@ -1217,7 +1477,13 @@ contract LeToken is
         }
 
         /* We emit a LiquidateBorrow event */
-        emit LiquidateBorrow(liquidator, borrower, actualRepayAmount, address(leTokenCollateral), seizeTokens);
+        emit LiquidateBorrow(
+            liquidator,
+            borrower,
+            actualRepayAmount,
+            address(leTokenCollateral),
+            seizeTokens
+        );
 
         /* We call the defense and prime accrue interest hook */
         comptroller.liquidateBorrowVerify(
@@ -1239,9 +1505,19 @@ contract LeToken is
      * @param borrower The account having collateral seized
      * @param seizeTokens The number of leTokens to seize
      */
-    function _seize(address seizerContract, address liquidator, address borrower, uint256 seizeTokens) internal {
+    function _seize(
+        address seizerContract,
+        address liquidator,
+        address borrower,
+        uint256 seizeTokens
+    ) internal {
         /* Fail if seize not allowed */
-        comptroller.preSeizeHook(address(this), seizerContract, liquidator, borrower);
+        comptroller.preSeizeHook(
+            address(this),
+            seizerContract,
+            liquidator,
+            borrower
+        );
 
         /* Fail if borrower = liquidator */
         if (borrower == liquidator) {
@@ -1253,13 +1529,23 @@ contract LeToken is
          *  borrowerTokensNew = accountTokens[borrower] - seizeTokens
          *  liquidatorTokensNew = accountTokens[liquidator] + seizeTokens
          */
-        uint256 liquidationIncentiveMantissa = ComptrollerViewInterface(address(comptroller))
-            .liquidationIncentiveMantissa();
-        uint256 numerator = mul_(seizeTokens, Exp({ mantissa: protocolSeizeShareMantissa }));
-        uint256 protocolSeizeTokens = div_(numerator, Exp({ mantissa: liquidationIncentiveMantissa }));
+        uint256 liquidationIncentiveMantissa = ComptrollerViewInterface(
+            address(comptroller)
+        ).liquidationIncentiveMantissa();
+        uint256 numerator = mul_(
+            seizeTokens,
+            Exp({mantissa: protocolSeizeShareMantissa})
+        );
+        uint256 protocolSeizeTokens = div_(
+            numerator,
+            Exp({mantissa: liquidationIncentiveMantissa})
+        );
         uint256 liquidatorSeizeTokens = seizeTokens - protocolSeizeTokens;
-        Exp memory exchangeRate = Exp({ mantissa: _exchangeRateStored() });
-        uint256 protocolSeizeAmount = mul_ScalarTruncate(exchangeRate, protocolSeizeTokens);
+        Exp memory exchangeRate = Exp({mantissa: _exchangeRateStored()});
+        uint256 protocolSeizeAmount = mul_ScalarTruncate(
+            exchangeRate,
+            protocolSeizeTokens
+        );
 
         /////////////////////////
         // EFFECTS & INTERACTIONS
@@ -1268,7 +1554,9 @@ contract LeToken is
         /* We write the calculated values into storage */
         totalSupply = totalSupply - protocolSeizeTokens;
         accountTokens[borrower] = accountTokens[borrower] - seizeTokens;
-        accountTokens[liquidator] = accountTokens[liquidator] + liquidatorSeizeTokens;
+        accountTokens[liquidator] =
+            accountTokens[liquidator] +
+            liquidatorSeizeTokens;
 
         // _doTransferOut reverts if anything goes wrong, since we can't be sure if side effects occurred.
         // Transferring an underlying asset to the protocolShareReserve contract to channel the funds for different use.
@@ -1286,7 +1574,13 @@ contract LeToken is
         emit ProtocolSeize(borrower, protocolShareReserve, protocolSeizeAmount);
 
         /* We call the defense and prime accrue interest hook */
-        comptroller.seizeVerify(address(this), seizerContract, liquidator, borrower, seizeTokens);
+        comptroller.seizeVerify(
+            address(this),
+            seizerContract,
+            liquidator,
+            borrower,
+            seizeTokens
+        );
     }
 
     function _setComptroller(ComptrollerInterface newComptroller) internal {
@@ -1320,7 +1614,10 @@ contract LeToken is
         uint256 oldReserveFactorMantissa = reserveFactorMantissa;
         reserveFactorMantissa = newReserveFactorMantissa;
 
-        emit NewReserveFactor(oldReserveFactorMantissa, newReserveFactorMantissa);
+        emit NewReserveFactor(
+            oldReserveFactorMantissa,
+            newReserveFactorMantissa
+        );
     }
 
     /**
@@ -1394,7 +1691,11 @@ contract LeToken is
             IProtocolShareReserve.IncomeType.SPREAD
         );
 
-        emit SpreadReservesReduced(protocolShareReserve, reduceAmount, totalReservesNew);
+        emit SpreadReservesReduced(
+            protocolShareReserve,
+            reduceAmount,
+            totalReservesNew
+        );
     }
 
     /**
@@ -1402,7 +1703,9 @@ contract LeToken is
      * @dev Admin function to update the interest rate model
      * @param newInterestRateModel the new interest rate model to use
      */
-    function _setInterestRateModelFresh(InterestRateModel newInterestRateModel) internal {
+    function _setInterestRateModelFresh(
+        InterestRateModel newInterestRateModel
+    ) internal {
         // Used to store old model for use in the event that is emitted on success
         InterestRateModel oldInterestRateModel;
 
@@ -1415,13 +1718,19 @@ contract LeToken is
         oldInterestRateModel = interestRateModel;
 
         // Ensure invoke newInterestRateModel.isInterestRateModel() returns true
-        require(newInterestRateModel.isInterestRateModel(), "marker method returned false");
+        require(
+            newInterestRateModel.isInterestRateModel(),
+            "marker method returned false"
+        );
 
         // Set the interest rate model to newInterestRateModel
         interestRateModel = newInterestRateModel;
 
         // Emit NewMarketInterestRateModel(oldInterestRateModel, newInterestRateModel)
-        emit NewMarketInterestRateModel(oldInterestRateModel, newInterestRateModel);
+        emit NewMarketInterestRateModel(
+            oldInterestRateModel,
+            newInterestRateModel
+        );
     }
 
     /**
@@ -1436,7 +1745,10 @@ contract LeToken is
      * @param amount Amount of underlying to transfer
      * @return Actual amount received
      */
-    function _doTransferIn(address from, uint256 amount) internal virtual returns (uint256) {
+    function _doTransferIn(
+        address from,
+        uint256 amount
+    ) internal virtual returns (uint256) {
         IERC20Upgradeable token = IERC20Upgradeable(underlying);
         uint256 balanceBefore = token.balanceOf(address(this));
         token.safeTransferFrom(from, address(this), amount);
@@ -1463,9 +1775,19 @@ contract LeToken is
      * @param dst The address of the destination account
      * @param tokens The number of tokens to transfer
      */
-    function _transferTokens(address spender, address src, address dst, uint256 tokens) internal {
+    function _transferTokens(
+        address spender,
+        address src,
+        address dst,
+        uint256 tokens
+    ) internal {
         /* Fail if transfer not allowed */
-        comptroller.preTransferHook(address(this), src, dst, tokens);
+        comptroller.preTransferHook(
+            address(this),
+            src,
+            dst,
+            tokens
+        );
 
         /* Do not allow self-transfers */
         if (src == dst) {
@@ -1499,7 +1821,12 @@ contract LeToken is
         /* We emit a Transfer event */
         emit Transfer(src, dst, tokens);
 
-        comptroller.transferVerify(address(this), src, dst, tokens);
+        comptroller.transferVerify(
+            address(this),
+            src,
+            dst,
+            tokens
+        );
     }
 
     /**
@@ -1531,11 +1858,17 @@ contract LeToken is
     ) internal onlyInitializing {
         __Ownable2Step_init();
         __AccessControlled_init_unchained(accessControlManager_);
-        require(accrualBlockNumber == 0 && borrowIndex == 0, "market may only be initialized once");
+        require(
+            accrualBlockNumber == 0 && borrowIndex == 0,
+            "market may only be initialized once"
+        );
 
         // Set initial exchange rate
         initialExchangeRateMantissa = initialExchangeRateMantissa_;
-        require(initialExchangeRateMantissa > 0, "initial exchange rate must be greater than zero.");
+        require(
+            initialExchangeRateMantissa > 0,
+            "initial exchange rate must be greater than zero."
+        );
 
         _setComptroller(comptroller_);
 
@@ -1571,15 +1904,25 @@ contract LeToken is
         emit NewShortfallContract(oldShortfall, shortfall_);
     }
 
-    function _setProtocolShareReserve(address payable protocolShareReserve_) internal {
+    function _setProtocolShareReserve(
+        address payable protocolShareReserve_
+    ) internal {
         ensureNonzeroAddress(protocolShareReserve_);
         address oldProtocolShareReserve = address(protocolShareReserve);
         protocolShareReserve = protocolShareReserve_;
-        emit NewProtocolShareReserve(oldProtocolShareReserve, address(protocolShareReserve_));
+        emit NewProtocolShareReserve(
+            oldProtocolShareReserve,
+            address(protocolShareReserve_)
+        );
     }
 
     function _ensureSenderIsDelegateOf(address user) internal view {
-        if (!ComptrollerViewInterface(address(comptroller)).approvedDelegates(user, msg.sender)) {
+        if (
+            !ComptrollerViewInterface(address(comptroller)).approvedDelegates(
+                user,
+                msg.sender
+            )
+        ) {
             revert DelegateNotApproved();
         }
     }
@@ -1607,7 +1950,9 @@ contract LeToken is
      * @param account The address whose balance should be calculated
      * @return borrowBalance the calculated balance
      */
-    function _borrowBalanceStored(address account) internal view returns (uint256) {
+    function _borrowBalanceStored(
+        address account
+    ) internal view returns (uint256) {
         /* Get borrowBalance and borrowIndex */
         BorrowSnapshot memory borrowSnapshot = accountBorrows[account];
 
@@ -1645,8 +1990,12 @@ contract LeToken is
          *  exchangeRate = (totalCash + totalBorrows + badDebt - totalReserves) / totalSupply
          */
         uint256 totalCash = _getCashPrior();
-        uint256 cashPlusBorrowsMinusReserves = totalCash + totalBorrows + badDebt - totalReserves;
-        uint256 exchangeRate = (cashPlusBorrowsMinusReserves * EXP_SCALE) / _totalSupply;
+        uint256 cashPlusBorrowsMinusReserves = totalCash +
+            totalBorrows +
+            badDebt -
+            totalReserves;
+        uint256 exchangeRate = (cashPlusBorrowsMinusReserves * EXP_SCALE) /
+            _totalSupply;
 
         return exchangeRate;
     }

@@ -1,32 +1,39 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma solidity 0.8.13;
 
-import { SafeERC20Upgradeable, IERC20Upgradeable } from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
-import { PausableUpgradeable } from "@openzeppelin/contracts-upgradeable/security/PausableUpgradeable.sol";
+import {SafeERC20Upgradeable, IERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
+import {PausableUpgradeable} from "@openzeppelin/contracts-upgradeable/security/PausableUpgradeable.sol";
 
-import { ResilientOracleInterface } from "./interfaces/OracleInterface.sol";
-import { AccessControlledV8 } from "../access-controll/AccessControlledV8.sol";
-import { MaxLoopsLimitHelper } from "./MaxLoopsLimitHelper.sol";
-import { TimeManagerV8 } from "./TimeManagerV8.sol";
+import {ResilientOracleInterface} from "./interfaces/OracleInterface.sol";
+import {AccessControlledV8} from "../access-controll/AccessControlledV8.sol";
+import {MaxLoopsLimitHelper} from "./MaxLoopsLimitHelper.sol";
+import {TimeManagerV8} from "./TimeManagerV8.sol";
 
-import { IERC20MetadataUpgradeable } from "@openzeppelin/contracts-upgradeable/token/ERC20/extensions/IERC20MetadataUpgradeable.sol";
+import {IERC20MetadataUpgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/extensions/IERC20MetadataUpgradeable.sol";
 
-import { PrimeStorageV1 } from "./PrimeStorage.sol";
-import { Scores } from "./Scores.sol";
+import {PrimeStorageV1} from "./PrimeStorage.sol";
+import {Scores} from "./Scores.sol";
 
-import { IPrime } from "./IPrime.sol";
-import { ILeToken } from "./interfaces/ILeToken.sol";
-import { IXVSVault } from "./interfaces/IXVSVault.sol";
-import { PoolRegistryInterface } from "./interfaces/IPoolRegistry.sol";
-import { InterfaceComptroller } from "./interfaces/InterfaceComptroller.sol";
-import { IPrimeLiquidityProvider } from "./IPrimeLiquidityProvider.sol";
+import {IPrime} from "./IPrime.sol";
+import {ILeToken} from "./interfaces/ILeToken.sol";
+import {IXVSVault} from "./interfaces/IXVSVault.sol";
+import {PoolRegistryInterface} from "./interfaces/IPoolRegistry.sol";
+import {InterfaceComptroller} from "./interfaces/InterfaceComptroller.sol";
+import {IPrimeLiquidityProvider} from "./IPrimeLiquidityProvider.sol";
 
 /**
  * @title Prime
  * @author LendLand
  * @notice Prime Token is used to provide extra rewards to the users who have staked a minimum of `MINIMUM_STAKED_XVS` XVS in the XVSVault for `STAKING_PERIOD` days
  */
-contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimitHelper, PrimeStorageV1, TimeManagerV8 {
+contract Prime is
+    IPrime,
+    AccessControlledV8,
+    PausableUpgradeable,
+    MaxLoopsLimitHelper,
+    PrimeStorageV1,
+    TimeManagerV8
+{
     using SafeERC20Upgradeable for IERC20Upgradeable;
 
     /// @notice address of wrapped native token contract
@@ -92,7 +99,11 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
     );
 
     /// @notice Emitted when interest is claimed
-    event InterestClaimed(address indexed user, address indexed market, uint256 amount);
+    event InterestClaimed(
+        address indexed user,
+        address indexed market,
+        uint256 amount
+    );
 
     /// @notice Emitted when revocable token is upgraded to irrevocable token
     event TokenUpgraded(address indexed user);
@@ -238,7 +249,9 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
      * @param user the account for which to get the accrued interests
      * @return pendingRewards the number of underlying tokens accrued by the user for all markets
      */
-    function getPendingRewards(address user) external returns (PendingReward[] memory pendingRewards) {
+    function getPendingRewards(
+        address user
+    ) external returns (PendingReward[] memory pendingRewards) {
         address[] storage allMarkets = _allMarkets;
         uint256 marketsLength = allMarkets.length;
 
@@ -313,11 +326,19 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
      * @custom:event Emits AlphaUpdated event
      * @custom:access Controlled by ACM
      */
-    function updateAlpha(uint128 _alphaNumerator, uint128 _alphaDenominator) external {
+    function updateAlpha(
+        uint128 _alphaNumerator,
+        uint128 _alphaDenominator
+    ) external {
         _checkAccessAllowed("updateAlpha(uint128,uint128)");
         _checkAlphaArguments(_alphaNumerator, _alphaDenominator);
 
-        emit AlphaUpdated(alphaNumerator, alphaDenominator, _alphaNumerator, _alphaDenominator);
+        emit AlphaUpdated(
+            alphaNumerator,
+            alphaDenominator,
+            _alphaNumerator,
+            _alphaDenominator
+        );
 
         alphaNumerator = _alphaNumerator;
         alphaDenominator = _alphaDenominator;
@@ -344,7 +365,11 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
      * @custom:event Emits MultiplierUpdated event
      * @custom:access Controlled by ACM
      */
-    function updateMultipliers(address market, uint256 supplyMultiplier, uint256 borrowMultiplier) external {
+    function updateMultipliers(
+        address market,
+        uint256 supplyMultiplier,
+        uint256 borrowMultiplier
+    ) external {
         _checkAccessAllowed("updateMultipliers(address,uint256,uint256)");
 
         Market storage _market = markets[market];
@@ -373,7 +398,10 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
      * @custom:event Emits StakedAtUpdated event for each user
      * @custom:access Controlled by ACM
      */
-    function setStakedAt(address[] calldata users, uint256[] calldata timestamps) external {
+    function setStakedAt(
+        address[] calldata users,
+        uint256[] calldata timestamps
+    ) external {
         _checkAccessAllowed("setStakedAt(address[],uint256[])");
         if (users.length != timestamps.length) revert InvalidLength();
 
@@ -412,7 +440,10 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
 
         if (
             comptroller != corePoolComptroller &&
-            PoolRegistryInterface(poolRegistry).getPoolByComptroller(comptroller).comptroller != comptroller
+            PoolRegistryInterface(poolRegistry)
+                .getPoolByComptroller(comptroller)
+                .comptroller !=
+            comptroller
         ) revert InvalidComptroller();
 
         Market storage _market = markets[market];
@@ -429,7 +460,8 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
 
         address underlying = _getUnderlying(market);
 
-        if (leTokenForAsset[underlying] != address(0)) revert AssetAlreadyExists();
+        if (leTokenForAsset[underlying] != address(0))
+            revert AssetAlreadyExists();
         leTokenForAsset[underlying] = market;
 
         _allMarkets.push(market);
@@ -437,7 +469,12 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
 
         _ensureMaxLoops(_allMarkets.length);
 
-        emit MarketAdded(comptroller, market, supplyMultiplier, borrowMultiplier);
+        emit MarketAdded(
+            comptroller,
+            market,
+            supplyMultiplier,
+            borrowMultiplier
+        );
     }
 
     /**
@@ -448,11 +485,22 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
      * @custom:event Emits MintLimitsUpdated event
      * @custom:access Controlled by ACM
      */
-    function setLimit(uint256 _irrevocableLimit, uint256 _revocableLimit) external {
+    function setLimit(
+        uint256 _irrevocableLimit,
+        uint256 _revocableLimit
+    ) external {
         _checkAccessAllowed("setLimit(uint256,uint256)");
-        if (_irrevocableLimit < totalIrrevocable || _revocableLimit < totalRevocable) revert InvalidLimit();
+        if (
+            _irrevocableLimit < totalIrrevocable ||
+            _revocableLimit < totalRevocable
+        ) revert InvalidLimit();
 
-        emit MintLimitsUpdated(irrevocableLimit, revocableLimit, _irrevocableLimit, _revocableLimit);
+        emit MintLimitsUpdated(
+            irrevocableLimit,
+            revocableLimit,
+            _irrevocableLimit,
+            _revocableLimit
+        );
 
         revocableLimit = _revocableLimit;
         irrevocableLimit = _irrevocableLimit;
@@ -545,7 +593,10 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
      * @param user the account address for which to accrue interest and update score
      * @param market the market for which to accrue interest and update score
      */
-    function accrueInterestAndUpdateScore(address user, address market) external {
+    function accrueInterestAndUpdateScore(
+        address user,
+        address market
+    ) external {
         _executeBoost(user, market);
         _updateScore(user, market);
     }
@@ -556,7 +607,8 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
     function claim() external {
         uint256 userStakedAt = stakedAt[msg.sender];
         if (userStakedAt == 0) revert IneligibleToClaim();
-        if (block.timestamp - userStakedAt < STAKING_PERIOD) revert WaitMoreTime();
+        if (block.timestamp - userStakedAt < STAKING_PERIOD)
+            revert WaitMoreTime();
 
         _mint(false, msg.sender);
         _initializeMarkets(msg.sender);
@@ -590,7 +642,9 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
      * @param leToken the market for which claim the accrued interest
      * @return amount the amount of tokens transferred to the msg.sender
      */
-    function claimInterest(address leToken) external whenNotPaused returns (uint256) {
+    function claimInterest(
+        address leToken
+    ) external whenNotPaused returns (uint256) {
         return _claimInterest(leToken, msg.sender);
     }
 
@@ -600,7 +654,10 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
      * @param user the user for which to claim the accrued interest
      * @return amount the amount of tokens transferred to the user
      */
-    function claimInterest(address leToken, address user) external whenNotPaused returns (uint256) {
+    function claimInterest(
+        address leToken,
+        address user
+    ) external whenNotPaused returns (uint256) {
         return _claimInterest(leToken, user);
     }
 
@@ -656,7 +713,10 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
      * @param user the account for which to get the APR
      * @return aprInfo APR information for the user for the given market
      */
-    function calculateAPR(address market, address user) external view returns (APRInfo memory aprInfo) {
+    function calculateAPR(
+        address market,
+        address user
+    ) external view returns (APRInfo memory aprInfo) {
         ILeToken leToken = ILeToken(market);
         uint256 borrow = leToken.borrowBalanceStored(user);
         uint256 exchangeRate = leToken.exchangeRateStored();
@@ -666,8 +726,15 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
         aprInfo.userScore = interests[market][user].score;
         aprInfo.totalScore = markets[market].sumOfMembersScore;
 
-        aprInfo.xvsBalanceForScore = _xvsBalanceForScore(_xvsBalanceOfUser(user));
-        Capital memory capital = _capitalForScore(aprInfo.xvsBalanceForScore, borrow, supply, address(leToken));
+        aprInfo.xvsBalanceForScore = _xvsBalanceForScore(
+            _xvsBalanceOfUser(user)
+        );
+        Capital memory capital = _capitalForScore(
+            aprInfo.xvsBalanceForScore,
+            borrow,
+            supply,
+            address(leToken)
+        );
 
         aprInfo.capital = capital.capital;
         aprInfo.cappedSupply = capital.cappedSupply;
@@ -699,10 +766,17 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
         uint256 supply,
         uint256 xvsStaked
     ) external view returns (APRInfo memory aprInfo) {
-        aprInfo.totalScore = markets[market].sumOfMembersScore - interests[market][user].score;
+        aprInfo.totalScore =
+            markets[market].sumOfMembersScore -
+            interests[market][user].score;
 
         aprInfo.xvsBalanceForScore = _xvsBalanceForScore(xvsStaked);
-        Capital memory capital = _capitalForScore(aprInfo.xvsBalanceForScore, borrow, supply, market);
+        Capital memory capital = _capitalForScore(
+            aprInfo.xvsBalanceForScore,
+            borrow,
+            supply,
+            market
+        );
 
         aprInfo.capital = capital.capital;
         aprInfo.cappedSupply = capital.cappedSupply;
@@ -710,7 +784,8 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
         aprInfo.supplyCapUSD = capital.supplyCapUSD;
         aprInfo.borrowCapUSD = capital.borrowCapUSD;
 
-        uint256 decimals = IERC20MetadataUpgradeable(_getUnderlying(market)).decimals();
+        uint256 decimals = IERC20MetadataUpgradeable(_getUnderlying(market))
+            .decimals();
         aprInfo.capital = aprInfo.capital * (10 ** (18 - decimals));
 
         aprInfo.userScore = Scores._calculateScore(
@@ -745,10 +820,15 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
 
         address underlying = _getUnderlying(leToken);
 
-        IPrimeLiquidityProvider _primeLiquidityProvider = IPrimeLiquidityProvider(primeLiquidityProvider);
+        IPrimeLiquidityProvider _primeLiquidityProvider = IPrimeLiquidityProvider(
+                primeLiquidityProvider
+            );
         _primeLiquidityProvider.accrueTokens(underlying);
-        uint256 totalAccruedInPLP = _primeLiquidityProvider.tokenAmountAccrued(underlying);
-        uint256 unreleasedPLPAccruedInterest = totalAccruedInPLP - unreleasedPLPIncome[underlying];
+        uint256 totalAccruedInPLP = _primeLiquidityProvider.tokenAmountAccrued(
+            underlying
+        );
+        uint256 unreleasedPLPAccruedInterest = totalAccruedInPLP -
+            unreleasedPLPIncome[underlying];
         uint256 distributionIncome = unreleasedPLPAccruedInterest;
 
         if (distributionIncome == 0) {
@@ -759,7 +839,8 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
 
         uint256 delta;
         if (market.sumOfMembersScore != 0) {
-            delta = ((distributionIncome * EXP_SCALE) / market.sumOfMembersScore);
+            delta = ((distributionIncome * EXP_SCALE) /
+                market.sumOfMembersScore);
         }
 
         market.rewardIndex += delta;
@@ -771,7 +852,10 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
      * @param user the account for which to get the accrued interest
      * @return interestAccrued the number of underlying tokens accrued by the user since the last accrual
      */
-    function getInterestAccrued(address leToken, address user) public returns (uint256) {
+    function getInterestAccrued(
+        address leToken,
+        address user
+    ) public returns (uint256) {
         accrueInterest(leToken);
 
         return _interestAccrued(leToken, user);
@@ -808,11 +892,15 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
             address market = allMarkets[i];
             accrueInterest(market);
 
-            interests[market][account].rewardIndex = markets[market].rewardIndex;
+            interests[market][account].rewardIndex = markets[market]
+                .rewardIndex;
 
-            uint256 score = _calculateScore(market, account);
+            bytes[] memory priceUpdateData = new bytes[](0);
+            uint256 score = _calculateScore(market, account, priceUpdateData);
             interests[market][account].score = score;
-            markets[market].sumOfMembersScore = markets[market].sumOfMembersScore + score;
+            markets[market].sumOfMembersScore =
+                markets[market].sumOfMembersScore +
+                score;
 
             unchecked {
                 ++i;
@@ -826,8 +914,14 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
      * @param user the account for which to calculate the score
      * @return score the score of the user
      */
-    function _calculateScore(address market, address user) internal returns (uint256) {
-        uint256 xvsBalanceForScore = _xvsBalanceForScore(_xvsBalanceOfUser(user));
+    function _calculateScore(
+        address market,
+        address user,
+        bytes[] memory priceUpdateData
+    ) internal returns (uint256) {
+        uint256 xvsBalanceForScore = _xvsBalanceForScore(
+            _xvsBalanceOfUser(user)
+        );
 
         ILeToken leToken = ILeToken(market);
         uint256 borrow = leToken.borrowBalanceStored(user);
@@ -836,16 +930,28 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
         uint256 supply = (exchangeRate * balanceOfAccount) / EXP_SCALE;
 
         address xvsToken = IXVSVault(xvsVault).xvsAddress();
-        oracle.updateAssetPrice(xvsToken);
-        oracle.updatePrice(market);
+        oracle.updateAssetPrice(xvsToken, priceUpdateData);
+        oracle.updatePrice(market, priceUpdateData);
 
-        Capital memory capital = _capitalForScore(xvsBalanceForScore, borrow, supply, market);
+        Capital memory capital = _capitalForScore(
+            xvsBalanceForScore,
+            borrow,
+            supply,
+            market
+        );
 
-        uint256 decimals = IERC20MetadataUpgradeable(_getUnderlying(market)).decimals();
+        uint256 decimals = IERC20MetadataUpgradeable(_getUnderlying(market))
+            .decimals();
 
         capital.capital = capital.capital * (10 ** (18 - decimals));
 
-        return Scores._calculateScore(xvsBalanceForScore, capital.capital, alphaNumerator, alphaDenominator);
+        return
+            Scores._calculateScore(
+                xvsBalanceForScore,
+                capital.capital,
+                alphaNumerator,
+                alphaDenominator
+            );
     }
 
     /**
@@ -855,7 +961,10 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
      * @return amount the amount of tokens transferred to the user
      * @custom:event Emits InterestClaimed event
      */
-    function _claimInterest(address leToken, address user) internal returns (uint256) {
+    function _claimInterest(
+        address leToken,
+        address user
+    ) internal returns (uint256) {
         uint256 amount = getInterestAccrued(leToken, user);
         amount += interests[leToken][user].accrued;
 
@@ -867,7 +976,9 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
 
         if (amount > asset.balanceOf(address(this))) {
             delete unreleasedPLPIncome[underlying];
-            IPrimeLiquidityProvider(primeLiquidityProvider).releaseFunds(address(asset));
+            IPrimeLiquidityProvider(primeLiquidityProvider).releaseFunds(
+                address(asset)
+            );
         }
 
         asset.safeTransfer(user, amount);
@@ -897,7 +1008,10 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
             ++totalRevocable;
         }
 
-        if (totalIrrevocable > irrevocableLimit || totalRevocable > revocableLimit) revert InvalidLimit();
+        if (
+            totalIrrevocable > irrevocableLimit ||
+            totalRevocable > revocableLimit
+        ) revert InvalidLimit();
         _updateRoundAfterTokenMinted(user);
 
         emit Mint(user, isIrrevocable);
@@ -919,7 +1033,9 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
         for (uint256 i; i < marketsLength; ) {
             address market = allMarkets[i];
             _executeBoost(user, market);
-            markets[market].sumOfMembersScore = markets[market].sumOfMembersScore - interests[market][user].score;
+            markets[market].sumOfMembersScore =
+                markets[market].sumOfMembersScore -
+                interests[market][user].score;
 
             delete interests[market][user].score;
             delete interests[market][user].rewardIndex;
@@ -987,8 +1103,12 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
             return;
         }
 
-        uint256 score = _calculateScore(market, user);
-        _market.sumOfMembersScore = _market.sumOfMembersScore - interests[market][user].score + score;
+        bytes[] memory priceUpdateData = new bytes[](0);
+        uint256 score = _calculateScore(market, user, priceUpdateData);
+        _market.sumOfMembersScore =
+            _market.sumOfMembersScore -
+            interests[market][user].score +
+            score;
 
         interests[market][user].score = score;
     }
@@ -999,7 +1119,10 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
      * @param _alphaDenominator denominator of alpha. If alpha is 0.5 then denominator is 2
      * @custom:error Throw InvalidAlphaArguments if alpha is invalid
      */
-    function _checkAlphaArguments(uint128 _alphaNumerator, uint128 _alphaDenominator) internal pure {
+    function _checkAlphaArguments(
+        uint128 _alphaNumerator,
+        uint128 _alphaDenominator
+    ) internal pure {
         if (_alphaNumerator >= _alphaDenominator || _alphaNumerator == 0) {
             revert InvalidAlphaArguments();
         }
@@ -1020,7 +1143,10 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
     function _updateRoundAfterTokenBurned(address user) internal {
         if (totalScoreUpdatesRequired != 0) --totalScoreUpdatesRequired;
 
-        if (pendingScoreUpdates != 0 && !isScoreUpdated[nextScoreUpdateRoundId][user]) {
+        if (
+            pendingScoreUpdates != 0 &&
+            !isScoreUpdated[nextScoreUpdateRoundId][user]
+        ) {
             --pendingScoreUpdates;
         }
     }
@@ -1029,7 +1155,8 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
      * @notice update the required score updates when token is minted before round is completed
      */
     function _updateRoundAfterTokenMinted(address user) internal {
-        if (totalScoreUpdatesRequired != 0) isScoreUpdated[nextScoreUpdateRoundId][user] = true;
+        if (totalScoreUpdatesRequired != 0)
+            isScoreUpdated[nextScoreUpdateRoundId][user] = true;
     }
 
     /**
@@ -1038,11 +1165,8 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
      * @return xvsBalance the XVS balance of user
      */
     function _xvsBalanceOfUser(address user) internal view returns (uint256) {
-        (uint256 xvs, , uint256 pendingWithdrawals) = IXVSVault(xvsVault).getUserInfo(
-            xvsVaultRewardToken,
-            xvsVaultPoolId,
-            user
-        );
+        (uint256 xvs, , uint256 pendingWithdrawals) = IXVSVault(xvsVault)
+            .getUserInfo(xvsVaultRewardToken, xvsVaultPoolId, user);
         return (xvs - pendingWithdrawals);
     }
 
@@ -1075,19 +1199,29 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
         address xvsToken = IXVSVault(xvsVault).xvsAddress();
 
         uint256 xvsPrice = oracle.getPrice(xvsToken);
-        capital.borrowCapUSD = (xvsPrice * ((xvs * markets[market].borrowMultiplier) / EXP_SCALE)) / EXP_SCALE;
-        capital.supplyCapUSD = (xvsPrice * ((xvs * markets[market].supplyMultiplier) / EXP_SCALE)) / EXP_SCALE;
+        capital.borrowCapUSD =
+            (xvsPrice *
+                ((xvs * markets[market].borrowMultiplier) / EXP_SCALE)) /
+            EXP_SCALE;
+        capital.supplyCapUSD =
+            (xvsPrice *
+                ((xvs * markets[market].supplyMultiplier) / EXP_SCALE)) /
+            EXP_SCALE;
 
         uint256 tokenPrice = oracle.getUnderlyingPrice(market);
         uint256 supplyUSD = (tokenPrice * supply) / EXP_SCALE;
         uint256 borrowUSD = (tokenPrice * borrow) / EXP_SCALE;
 
         if (supplyUSD >= capital.supplyCapUSD) {
-            supply = supplyUSD != 0 ? (supply * capital.supplyCapUSD) / supplyUSD : 0;
+            supply = supplyUSD != 0
+                ? (supply * capital.supplyCapUSD) / supplyUSD
+                : 0;
         }
 
         if (borrowUSD >= capital.borrowCapUSD) {
-            borrow = borrowUSD != 0 ? (borrow * capital.borrowCapUSD) / borrowUSD : 0;
+            borrow = borrowUSD != 0
+                ? (borrow * capital.borrowCapUSD) / borrowUSD
+                : 0;
         }
 
         capital.capital = supply + borrow;
@@ -1114,7 +1248,10 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
      * @param user the user for which to calculate the accrued interest
      * @return interestAccrued the number of underlying tokens accrued by the user since the last accrual
      */
-    function _interestAccrued(address leToken, address user) internal view returns (uint256) {
+    function _interestAccrued(
+        address leToken,
+        address user
+    ) internal view returns (uint256) {
         Interest memory interest = interests[leToken][user];
         uint256 index = markets[leToken].rewardIndex - interest.rewardIndex;
 
@@ -1144,9 +1281,12 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
      * @param leToken the market for which to fetch the total income that's going to distributed in a year
      * @return amount the total income
      */
-    function incomeDistributionYearly(address leToken) public view returns (uint256 amount) {
-        uint256 totalIncomePerBlockOrSecondFromPLP = IPrimeLiquidityProvider(primeLiquidityProvider)
-            .getEffectiveDistributionSpeed(_getUnderlying(leToken));
+    function incomeDistributionYearly(
+        address leToken
+    ) public view returns (uint256 amount) {
+        uint256 totalIncomePerBlockOrSecondFromPLP = IPrimeLiquidityProvider(
+            primeLiquidityProvider
+        ).getEffectiveDistributionSpeed(_getUnderlying(leToken));
         amount = blocksOrSecondsPerYear * totalIncomePerBlockOrSecondFromPLP;
     }
 
@@ -1173,7 +1313,8 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
     ) internal view returns (uint256 supplyAPR, uint256 borrowAPR) {
         if (totalScore == 0) return (0, 0);
 
-        uint256 userYearlyIncome = (userScore * incomeDistributionYearly(leToken)) / totalScore;
+        uint256 userYearlyIncome = (userScore *
+            incomeDistributionYearly(leToken)) / totalScore;
 
         uint256 totalCappedValue = totalCappedSupply + totalCappedBorrow;
 
@@ -1182,9 +1323,17 @@ contract Prime is IPrime, AccessControlledV8, PausableUpgradeable, MaxLoopsLimit
         uint256 maximumBps = MAXIMUM_BPS;
         uint256 userSupplyIncomeYearly;
         uint256 userBorrowIncomeYearly;
-        userSupplyIncomeYearly = (userYearlyIncome * totalCappedSupply) / totalCappedValue;
-        userBorrowIncomeYearly = (userYearlyIncome * totalCappedBorrow) / totalCappedValue;
-        supplyAPR = totalSupply == 0 ? 0 : ((userSupplyIncomeYearly * maximumBps) / totalSupply);
-        borrowAPR = totalBorrow == 0 ? 0 : ((userBorrowIncomeYearly * maximumBps) / totalBorrow);
+        userSupplyIncomeYearly =
+            (userYearlyIncome * totalCappedSupply) /
+            totalCappedValue;
+        userBorrowIncomeYearly =
+            (userYearlyIncome * totalCappedBorrow) /
+            totalCappedValue;
+        supplyAPR = totalSupply == 0
+            ? 0
+            : ((userSupplyIncomeYearly * maximumBps) / totalSupply);
+        borrowAPR = totalBorrow == 0
+            ? 0
+            : ((userBorrowIncomeYearly * maximumBps) / totalBorrow);
     }
 }

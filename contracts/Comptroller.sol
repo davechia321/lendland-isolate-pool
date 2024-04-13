@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma solidity 0.8.13;
 
-import { Ownable2StepUpgradeable } from "@openzeppelin/contracts-upgradeable/access/Ownable2StepUpgradeable.sol";
+import {Ownable2StepUpgradeable} from "@openzeppelin/contracts-upgradeable/access/Ownable2StepUpgradeable.sol";
 
-import { IPrime } from "./access-controll/IPrime.sol";
-import { AccessControlledV8 } from "./access-controll/AccessControlledV8.sol";
-import { ResilientOracleInterface } from "./access-controll/interfaces/OracleInterface.sol";
+import {IPrime} from "./access-controll/IPrime.sol";
+import {AccessControlledV8} from "./access-controll/AccessControlledV8.sol";
+import {ResilientOracleInterface} from "./access-controll/interfaces/OracleInterface.sol";
 
-import { ComptrollerInterface, Action } from "./ComptrollerInterface.sol";
-import { ComptrollerStorage } from "./ComptrollerStorage.sol";
-import { ExponentialNoError } from "./ExponentialNoError.sol";
-import { LeToken } from "./LeToken.sol";
-import { RewardsDistributor } from "./Rewards/RewardsDistributor.sol";
-import { MaxLoopsLimitHelper } from "./MaxLoopsLimitHelper.sol";
-import { ensureNonzeroAddress } from "./lib/validators.sol";
+import {ComptrollerInterface, Action} from "./ComptrollerInterface.sol";
+import {ComptrollerStorage} from "./ComptrollerStorage.sol";
+import {ExponentialNoError} from "./ExponentialNoError.sol";
+import {LeToken} from "./LeToken.sol";
+import {RewardsDistributor} from "./Rewards/RewardsDistributor.sol";
+import {MaxLoopsLimitHelper} from "./MaxLoopsLimitHelper.sol";
+import {ensureNonzeroAddress} from "./lib/validators.sol";
 
 /**
  * @title Comptroller
@@ -57,10 +57,17 @@ contract Comptroller is
     event MarketExited(LeToken indexed leToken, address indexed account);
 
     /// @notice Emitted when close factor is changed by admin
-    event NewCloseFactor(uint256 oldCloseFactorMantissa, uint256 newCloseFactorMantissa);
+    event NewCloseFactor(
+        uint256 oldCloseFactorMantissa,
+        uint256 newCloseFactorMantissa
+    );
 
     /// @notice Emitted when a collateral factor is changed by admin
-    event NewCollateralFactor(LeToken leToken, uint256 oldCollateralFactorMantissa, uint256 newCollateralFactorMantissa);
+    event NewCollateralFactor(
+        LeToken leToken,
+        uint256 oldCollateralFactorMantissa,
+        uint256 newCollateralFactorMantissa
+    );
 
     /// @notice Emitted when liquidation threshold is changed by admin
     event NewLiquidationThreshold(
@@ -70,10 +77,16 @@ contract Comptroller is
     );
 
     /// @notice Emitted when liquidation incentive is changed by admin
-    event NewLiquidationIncentive(uint256 oldLiquidationIncentiveMantissa, uint256 newLiquidationIncentiveMantissa);
+    event NewLiquidationIncentive(
+        uint256 oldLiquidationIncentiveMantissa,
+        uint256 newLiquidationIncentiveMantissa
+    );
 
     /// @notice Emitted when price oracle is changed
-    event NewPriceOracle(ResilientOracleInterface oldPriceOracle, ResilientOracleInterface newPriceOracle);
+    event NewPriceOracle(
+        ResilientOracleInterface oldPriceOracle,
+        ResilientOracleInterface newPriceOracle
+    );
 
     /// @notice Emitted when an action is paused on a market
     event ActionPausedMarket(LeToken leToken, Action action, bool pauseState);
@@ -82,13 +95,19 @@ contract Comptroller is
     event NewBorrowCap(LeToken indexed leToken, uint256 newBorrowCap);
 
     /// @notice Emitted when the collateral threshold (in USD) for non-batch liquidations is changed
-    event NewMinLiquidatableCollateral(uint256 oldMinLiquidatableCollateral, uint256 newMinLiquidatableCollateral);
+    event NewMinLiquidatableCollateral(
+        uint256 oldMinLiquidatableCollateral,
+        uint256 newMinLiquidatableCollateral
+    );
 
     /// @notice Emitted when supply cap for a leToken is changed
     event NewSupplyCap(LeToken indexed leToken, uint256 newSupplyCap);
 
     /// @notice Emitted when a rewards distributor is added
-    event NewRewardsDistributor(address indexed rewardsDistributor, address indexed rewardToken);
+    event NewRewardsDistributor(
+        address indexed rewardsDistributor,
+        address indexed rewardToken
+    );
 
     /// @notice Emitted when a market is supported
     event MarketSupported(LeToken leToken);
@@ -97,10 +116,17 @@ contract Comptroller is
     event NewPrimeToken(IPrime oldPrimeToken, IPrime newPrimeToken);
 
     /// @notice Emitted when forced liquidation is enabled or disabled for a market
-    event IsForcedLiquidationEnabledUpdated(address indexed leToken, bool enable);
+    event IsForcedLiquidationEnabledUpdated(
+        address indexed leToken,
+        bool enable
+    );
 
     /// @notice Emitted when the borrowing or redeeming delegate rights are updated for an account
-    event DelegateUpdated(address indexed approver, address indexed delegate, bool approved);
+    event DelegateUpdated(
+        address indexed approver,
+        address indexed delegate,
+        bool approved
+    );
 
     /// @notice Thrown when collateral factor exceeds the upper bound
     error InvalidCollateralFactor();
@@ -131,9 +157,18 @@ contract Comptroller is
      *   a predefined threshold. In this case only batch liquidations (either liquidateAccount
      *   or healAccount) are available.
      */
-    error MinimalCollateralViolated(uint256 expectedGreaterThan, uint256 actual);
-    error CollateralExceedsThreshold(uint256 expectedLessThanOrEqualTo, uint256 actual);
-    error InsufficientCollateral(uint256 collateralToSeize, uint256 availableCollateral);
+    error MinimalCollateralViolated(
+        uint256 expectedGreaterThan,
+        uint256 actual
+    );
+    error CollateralExceedsThreshold(
+        uint256 expectedLessThanOrEqualTo,
+        uint256 actual
+    );
+    error InsufficientCollateral(
+        uint256 collateralToSeize,
+        uint256 availableCollateral
+    );
 
     /// @notice Thrown when the account doesn't have enough liquidity to redeem or borrow
     error InsufficientLiquidity();
@@ -176,7 +211,10 @@ contract Comptroller is
      * @param loopLimit Limit for the loops can iterate to avoid the DOS
      * @param accessControlManager Access control manager contract address
      */
-    function initialize(uint256 loopLimit, address accessControlManager) external initializer {
+    function initialize(
+        uint256 loopLimit,
+        address accessControlManager
+    ) external initializer {
         __Ownable2Step_init();
         __AccessControlled_init_unchained(accessControlManager);
 
@@ -192,7 +230,9 @@ contract Comptroller is
      * @custom:error MarketNotListed error is thrown if any of the markets is not listed
      * @custom:access Not restricted
      */
-    function enterMarkets(address[] memory leTokens) external override returns (uint256[] memory) {
+    function enterMarkets(
+        address[] memory leTokens
+    ) external override returns (uint256[] memory) {
         uint256 len = leTokens.length;
 
         uint256[] memory results = new uint256[](len);
@@ -245,11 +285,17 @@ contract Comptroller is
      * @custom:error PriceError is thrown if the oracle returns an incorrect price for some asset
      * @custom:access Not restricted
      */
-    function exitMarket(address leTokenAddress) external override returns (uint256) {
+    function exitMarket(
+        address leTokenAddress,
+        bytes[] calldata priceUpdateData
+    ) external override returns (uint256) {
         _checkActionPauseState(leTokenAddress, Action.EXIT_MARKET);
         LeToken leToken = LeToken(leTokenAddress);
         /* Get sender tokensHeld and amountOwed underlying from the leToken */
-        (uint256 tokensHeld, uint256 amountOwed, ) = _safeGetAccountSnapshot(leToken, msg.sender);
+        (uint256 tokensHeld, uint256 amountOwed, ) = _safeGetAccountSnapshot(
+            leToken,
+            msg.sender
+        );
 
         /* Fail if the sender has a borrow balance */
         if (amountOwed != 0) {
@@ -257,7 +303,12 @@ contract Comptroller is
         }
 
         /* Fail if the sender is not permitted to redeem all of their tokens */
-        _checkRedeemAllowed(leTokenAddress, msg.sender, tokensHeld);
+        _checkRedeemAllowed(
+            leTokenAddress,
+            msg.sender,
+            tokensHeld,
+            priceUpdateData
+        );
 
         Market storage marketToExit = markets[address(leToken)];
 
@@ -307,7 +358,11 @@ contract Comptroller is
      * @custom:error SupplyCapExceeded error is thrown if the total supply exceeds the cap after minting
      * @custom:access Not restricted
      */
-    function preMintHook(address leToken, address minter, uint256 mintAmount) external override {
+    function preMintHook(
+        address leToken,
+        address minter,
+        uint256 mintAmount
+    ) external override {
         _checkActionPauseState(leToken, Action.MINT);
 
         if (!markets[leToken].isListed) {
@@ -318,8 +373,14 @@ contract Comptroller is
         // Skipping the cap check for uncapped coins to save some gas
         if (supplyCap != type(uint256).max) {
             uint256 leTokenSupply = LeToken(leToken).totalSupply();
-            Exp memory exchangeRate = Exp({ mantissa: LeToken(leToken).exchangeRateStored() });
-            uint256 nextTotalSupply = mul_ScalarTruncateAddUInt(exchangeRate, leTokenSupply, mintAmount);
+            Exp memory exchangeRate = Exp({
+                mantissa: LeToken(leToken).exchangeRateStored()
+            });
+            uint256 nextTotalSupply = mul_ScalarTruncateAddUInt(
+                exchangeRate,
+                leTokenSupply,
+                mintAmount
+            );
             if (nextTotalSupply > supplyCap) {
                 revert SupplyCapExceeded(leToken, supplyCap);
             }
@@ -343,7 +404,12 @@ contract Comptroller is
      * @param mintTokens The number of tokens being minted
      */
     // solhint-disable-next-line no-unused-vars
-    function mintVerify(address leToken, address minter, uint256 actualMintAmount, uint256 mintTokens) external {
+    function mintVerify(
+        address leToken,
+        address minter,
+        uint256 actualMintAmount,
+        uint256 mintTokens
+    ) external {
         if (address(prime) != address(0)) {
             prime.accrueInterestAndUpdateScore(minter, leToken);
         }
@@ -361,10 +427,15 @@ contract Comptroller is
      * @custom:error PriceError is thrown if the oracle returns an incorrect price for some asset
      * @custom:access Not restricted
      */
-    function preRedeemHook(address leToken, address redeemer, uint256 redeemTokens) external override {
+    function preRedeemHook(
+        address leToken,
+        address redeemer,
+        uint256 redeemTokens,
+        bytes[] calldata priceUpdateData
+    ) external override {
         _checkActionPauseState(leToken, Action.REDEEM);
 
-        _checkRedeemAllowed(leToken, redeemer, redeemTokens);
+        _checkRedeemAllowed(leToken, redeemer, redeemTokens, priceUpdateData);
 
         // Keep the flywheel moving
         uint256 rewardDistributorsCount = rewardsDistributors.length;
@@ -383,7 +454,12 @@ contract Comptroller is
      * @param redeemAmount The amount of the underlying asset being redeemed
      * @param redeemTokens The number of tokens being redeemed
      */
-    function redeemVerify(address leToken, address redeemer, uint256 redeemAmount, uint256 redeemTokens) external {
+    function redeemVerify(
+        address leToken,
+        address redeemer,
+        uint256 redeemAmount,
+        uint256 redeemTokens
+    ) external {
         if (address(prime) != address(0)) {
             prime.accrueInterestAndUpdateScore(redeemer, leToken);
         }
@@ -460,7 +536,12 @@ contract Comptroller is
      * @param transferTokens The number of leTokens to transfer
      */
     // solhint-disable-next-line no-unused-vars
-    function transferVerify(address leToken, address src, address dst, uint256 transferTokens) external {
+    function transferVerify(
+        address leToken,
+        address src,
+        address dst,
+        uint256 transferTokens
+    ) external {
         if (address(prime) != address(0)) {
             prime.accrueInterestAndUpdateScore(src, leToken);
             prime.accrueInterestAndUpdateScore(dst, leToken);
@@ -481,7 +562,12 @@ contract Comptroller is
      * @custom:access Not restricted if leToken is enabled as collateral, otherwise only leToken
      */
     /// disable-eslint
-    function preBorrowHook(address leToken, address borrower, uint256 borrowAmount) external override {
+    function preBorrowHook(
+        address leToken,
+        address borrower,
+        uint256 borrowAmount,
+        bytes[] calldata priceUpdateData
+    ) external override {
         _checkActionPauseState(leToken, Action.BORROW);
 
         if (!markets[leToken].isListed) {
@@ -497,7 +583,7 @@ contract Comptroller is
         }
 
         // Update the prices of tokens
-        updatePrices(borrower);
+        updatePrices(borrower, priceUpdateData);
 
         if (oracle.getUnderlyingPrice(leToken) == 0) {
             revert PriceError(address(leToken));
@@ -514,27 +600,37 @@ contract Comptroller is
             }
         }
 
-        AccountLiquiditySnapshot memory snapshot = _getHypotheticalLiquiditySnapshot(
-            borrower,
-            LeToken(leToken),
-            0,
-            borrowAmount,
-            _getCollateralFactor
-        );
+        AccountLiquiditySnapshot
+            memory snapshot = _getHypotheticalLiquiditySnapshot(
+                borrower,
+                LeToken(leToken),
+                0,
+                borrowAmount,
+                _getCollateralFactor
+            );
 
         if (snapshot.shortfall > 0) {
             revert InsufficientLiquidity();
         }
 
-        Exp memory borrowIndex = Exp({ mantissa: LeToken(leToken).borrowIndex() });
+        Exp memory borrowIndex = Exp({
+            mantissa: LeToken(leToken).borrowIndex()
+        });
 
         // Keep the flywheel moving
         uint256 rewardDistributorsCount = rewardsDistributors.length;
 
         for (uint256 i; i < rewardDistributorsCount; ++i) {
             RewardsDistributor rewardsDistributor = rewardsDistributors[i];
-            rewardsDistributor.updateRewardTokenBorrowIndex(leToken, borrowIndex);
-            rewardsDistributor.distributeBorrowerRewardToken(leToken, borrower, borrowIndex);
+            rewardsDistributor.updateRewardTokenBorrowIndex(
+                leToken,
+                borrowIndex
+            );
+            rewardsDistributor.distributeBorrowerRewardToken(
+                leToken,
+                borrower,
+                borrowIndex
+            );
         }
     }
 
@@ -545,7 +641,11 @@ contract Comptroller is
      * @param borrowAmount The amount of the underlying asset requested to borrow
      */
     // solhint-disable-next-line no-unused-vars
-    function borrowVerify(address leToken, address borrower, uint256 borrowAmount) external {
+    function borrowVerify(
+        address leToken,
+        address borrower,
+        uint256 borrowAmount
+    ) external {
         if (address(prime) != address(0)) {
             prime.accrueInterestAndUpdateScore(borrower, leToken);
         }
@@ -559,10 +659,14 @@ contract Comptroller is
      * @custom:error MarketNotListed error is thrown when the market is not listed
      * @custom:access Not restricted
      */
-    function preRepayHook(address leToken, address borrower) external override {
+    function preRepayHook(
+        address leToken,
+        address borrower,
+        bytes[] calldata priceUpdateData
+    ) external override {
         _checkActionPauseState(leToken, Action.REPAY);
 
-        oracle.updatePrice(leToken);
+        oracle.updatePrice(leToken, priceUpdateData);
 
         if (!markets[leToken].isListed) {
             revert MarketNotListed(address(leToken));
@@ -572,10 +676,19 @@ contract Comptroller is
         uint256 rewardDistributorsCount = rewardsDistributors.length;
 
         for (uint256 i; i < rewardDistributorsCount; ++i) {
-            Exp memory borrowIndex = Exp({ mantissa: LeToken(leToken).borrowIndex() });
+            Exp memory borrowIndex = Exp({
+                mantissa: LeToken(leToken).borrowIndex()
+            });
             RewardsDistributor rewardsDistributor = rewardsDistributors[i];
-            rewardsDistributor.updateRewardTokenBorrowIndex(leToken, borrowIndex);
-            rewardsDistributor.distributeBorrowerRewardToken(leToken, borrower, borrowIndex);
+            rewardsDistributor.updateRewardTokenBorrowIndex(
+                leToken,
+                borrowIndex
+            );
+            rewardsDistributor.distributeBorrowerRewardToken(
+                leToken,
+                borrower,
+                borrowIndex
+            );
         }
     }
 
@@ -599,7 +712,8 @@ contract Comptroller is
         address leTokenCollateral,
         address borrower,
         uint256 repayAmount,
-        bool skipLiquidityCheck
+        bool skipLiquidityCheck,
+        bytes[] calldata priceUpdateData
     ) external override {
         // Pause Action.LIQUIDATE on BORROWED TOKEN to prevent liquidating it.
         // If we want to pause liquidating to leTokenCollateral, we should pause
@@ -607,7 +721,7 @@ contract Comptroller is
         _checkActionPauseState(leTokenBorrowed, Action.LIQUIDATE);
 
         // Update the prices of tokens
-        updatePrices(borrower);
+        updatePrices(borrower, priceUpdateData);
 
         if (!markets[leTokenBorrowed].isListed) {
             revert MarketNotListed(address(leTokenBorrowed));
@@ -616,7 +730,9 @@ contract Comptroller is
             revert MarketNotListed(address(leTokenCollateral));
         }
 
-        uint256 borrowBalance = LeToken(leTokenBorrowed).borrowBalanceStored(borrower);
+        uint256 borrowBalance = LeToken(leTokenBorrowed).borrowBalanceStored(
+            borrower
+        );
 
         /* Allow accounts to be liquidated if it is a forced liquidation */
         if (skipLiquidityCheck || isForcedLiquidationEnabled[leTokenBorrowed]) {
@@ -627,11 +743,17 @@ contract Comptroller is
         }
 
         /* The borrower must have shortfall and collateral > threshold in order to be liquidatable */
-        AccountLiquiditySnapshot memory snapshot = _getCurrentLiquiditySnapshot(borrower, _getLiquidationThreshold);
+        AccountLiquiditySnapshot memory snapshot = _getCurrentLiquiditySnapshot(
+            borrower,
+            _getLiquidationThreshold
+        );
 
         if (snapshot.totalCollateral <= minLiquidatableCollateral) {
             /* The liquidator should use either liquidateAccount or healAccount */
-            revert MinimalCollateralViolated(minLiquidatableCollateral, snapshot.totalCollateral);
+            revert MinimalCollateralViolated(
+                minLiquidatableCollateral,
+                snapshot.totalCollateral
+            );
         }
 
         if (snapshot.shortfall == 0) {
@@ -639,7 +761,10 @@ contract Comptroller is
         }
 
         /* The liquidator may not repay more than what is allowed by the closeFactor */
-        uint256 maxClose = mul_ScalarTruncate(Exp({ mantissa: closeFactorMantissa }), borrowBalance);
+        uint256 maxClose = mul_ScalarTruncate(
+            Exp({mantissa: closeFactorMantissa}),
+            borrowBalance
+        );
         if (repayAmount > maxClose) {
             revert TooMuchRepay();
         }
@@ -676,7 +801,10 @@ contract Comptroller is
         if (seizerContract == address(this)) {
             // If Comptroller is the seizer, just check if collateral's comptroller
             // is equal to the current address
-            if (address(LeToken(leTokenCollateral).comptroller()) != address(this)) {
+            if (
+                address(LeToken(leTokenCollateral).comptroller()) !=
+                address(this)
+            ) {
                 revert ComptrollerMismatch();
             }
         } else {
@@ -685,7 +813,10 @@ contract Comptroller is
             if (!markets[seizerContract].isListed) {
                 revert MarketNotListed(seizerContract);
             }
-            if (LeToken(leTokenCollateral).comptroller() != LeToken(seizerContract).comptroller()) {
+            if (
+                LeToken(leTokenCollateral).comptroller() !=
+                LeToken(seizerContract).comptroller()
+            ) {
                 revert ComptrollerMismatch();
             }
         }
@@ -700,8 +831,14 @@ contract Comptroller is
         for (uint256 i; i < rewardDistributorsCount; ++i) {
             RewardsDistributor rewardsDistributor = rewardsDistributors[i];
             rewardsDistributor.updateRewardTokenSupplyIndex(leTokenCollateral);
-            rewardsDistributor.distributeSupplierRewardToken(leTokenCollateral, borrower);
-            rewardsDistributor.distributeSupplierRewardToken(leTokenCollateral, liquidator);
+            rewardsDistributor.distributeSupplierRewardToken(
+                leTokenCollateral,
+                borrower
+            );
+            rewardsDistributor.distributeSupplierRewardToken(
+                leTokenCollateral,
+                liquidator
+            );
         }
     }
 
@@ -718,12 +855,16 @@ contract Comptroller is
      * @custom:error PriceError is thrown if the oracle returns an incorrect price for some asset
      * @custom:access Not restricted
      */
-    function preTransferHook(address leToken, address src, address dst, uint256 transferTokens) external override {
+    function preTransferHook(
+        address leToken,
+        address src,
+        address dst,
+        uint256 transferTokens
+    ) external override {
         _checkActionPauseState(leToken, Action.TRANSFER);
 
         // Currently the only consideration is whether or not
         //  the src is allowed to redeem this many tokens
-        _checkRedeemAllowed(leToken, src, transferTokens);
 
         // Keep the flywheel moving
         uint256 rewardDistributorsCount = rewardsDistributors.length;
@@ -753,20 +894,24 @@ contract Comptroller is
         LeToken[] memory userAssets = accountAssets[user];
         uint256 userAssetsCount = userAssets.length;
 
-        address liquidator = msg.sender;
         {
             ResilientOracleInterface oracle_ = oracle;
             // We need all user's markets to be fresh for the computations to be correct
             for (uint256 i; i < userAssetsCount; ++i) {
                 userAssets[i].accrueInterest();
-                oracle_.updatePrice(address(userAssets[i]));
             }
         }
 
-        AccountLiquiditySnapshot memory snapshot = _getCurrentLiquiditySnapshot(user, _getLiquidationThreshold);
+        AccountLiquiditySnapshot memory snapshot = _getCurrentLiquiditySnapshot(
+            user,
+            _getLiquidationThreshold
+        );
 
         if (snapshot.totalCollateral > minLiquidatableCollateral) {
-            revert CollateralExceedsThreshold(minLiquidatableCollateral, snapshot.totalCollateral);
+            revert CollateralExceedsThreshold(
+                minLiquidatableCollateral,
+                snapshot.totalCollateral
+            );
         }
 
         if (snapshot.shortfall == 0) {
@@ -774,30 +919,45 @@ contract Comptroller is
         }
 
         // percentage = collateral / (borrows * liquidation incentive)
-        Exp memory collateral = Exp({ mantissa: snapshot.totalCollateral });
+        Exp memory collateral = Exp({mantissa: snapshot.totalCollateral});
         Exp memory scaledBorrows = mul_(
-            Exp({ mantissa: snapshot.borrows }),
-            Exp({ mantissa: liquidationIncentiveMantissa })
+            Exp({mantissa: snapshot.borrows}),
+            Exp({mantissa: liquidationIncentiveMantissa})
         );
 
         Exp memory percentage = div_(collateral, scaledBorrows);
-        if (lessThanExp(Exp({ mantissa: MANTISSA_ONE }), percentage)) {
-            revert CollateralExceedsThreshold(scaledBorrows.mantissa, collateral.mantissa);
+        if (lessThanExp(Exp({mantissa: MANTISSA_ONE}), percentage)) {
+            revert CollateralExceedsThreshold(
+                scaledBorrows.mantissa,
+                collateral.mantissa
+            );
         }
 
         for (uint256 i; i < userAssetsCount; ++i) {
             LeToken market = userAssets[i];
 
-            (uint256 tokens, uint256 borrowBalance, ) = _safeGetAccountSnapshot(market, user);
-            uint256 repaymentAmount = mul_ScalarTruncate(percentage, borrowBalance);
+            (uint256 tokens, uint256 borrowBalance, ) = _safeGetAccountSnapshot(
+                market,
+                user
+            );
+            uint256 repaymentAmount = mul_ScalarTruncate(
+                percentage,
+                borrowBalance
+            );
 
             // Seize the entire collateral
             if (tokens != 0) {
-                market.seize(liquidator, user, tokens);
+                market.seize(msg.sender, user, tokens);
             }
             // Repay a certain percentage of the borrow, forgive the rest
             if (borrowBalance != 0) {
-                market.healBorrow(liquidator, user, repaymentAmount);
+                bytes[] memory priceUpdateData = new bytes[](0);
+                market.healBorrow(
+                    msg.sender,
+                    user,
+                    repaymentAmount,
+                    priceUpdateData
+                );
             }
         }
     }
@@ -815,24 +975,37 @@ contract Comptroller is
      * @custom:error PriceError is thrown if the oracle returns an incorrect price for some asset
      * @custom:access Not restricted
      */
-    function liquidateAccount(address borrower, LiquidationOrder[] calldata orders) external {
+    function liquidateAccount(
+        address borrower,
+        LiquidationOrder[] calldata orders,
+        bytes[] memory priceUpdateData
+    ) external {
         // We will accrue interest and update the oracle prices later during the liquidation
 
-        AccountLiquiditySnapshot memory snapshot = _getCurrentLiquiditySnapshot(borrower, _getLiquidationThreshold);
+        AccountLiquiditySnapshot memory snapshot = _getCurrentLiquiditySnapshot(
+            borrower,
+            _getLiquidationThreshold
+        );
 
         if (snapshot.totalCollateral > minLiquidatableCollateral) {
             // You should use the regular leToken.liquidateBorrow(...) call
-            revert CollateralExceedsThreshold(minLiquidatableCollateral, snapshot.totalCollateral);
+            revert CollateralExceedsThreshold(
+                minLiquidatableCollateral,
+                snapshot.totalCollateral
+            );
         }
 
         uint256 collateralToSeize = mul_ScalarTruncate(
-            Exp({ mantissa: liquidationIncentiveMantissa }),
+            Exp({mantissa: liquidationIncentiveMantissa}),
             snapshot.borrows
         );
         if (collateralToSeize >= snapshot.totalCollateral) {
             // There is not enough collateral to seize. Use healBorrow to repay some part of the borrow
             // and record bad debt.
-            revert InsufficientCollateral(collateralToSeize, snapshot.totalCollateral);
+            revert InsufficientCollateral(
+                collateralToSeize,
+                snapshot.totalCollateral
+            );
         }
 
         if (snapshot.shortfall == 0) {
@@ -857,7 +1030,8 @@ contract Comptroller is
                 borrower,
                 order.repayAmount,
                 order.leTokenCollateral,
-                true
+                true,
+                priceUpdateData
             );
         }
 
@@ -865,8 +1039,14 @@ contract Comptroller is
         uint256 marketsCount = borrowMarkets.length;
 
         for (uint256 i; i < marketsCount; ++i) {
-            (, uint256 borrowBalance, ) = _safeGetAccountSnapshot(borrowMarkets[i], borrower);
-            require(borrowBalance == 0, "Nonzero borrow balance after liquidation");
+            (, uint256 borrowBalance, ) = _safeGetAccountSnapshot(
+                borrowMarkets[i],
+                borrower
+            );
+            require(
+                borrowBalance == 0,
+                "Nonzero borrow balance after liquidation"
+            );
         }
     }
 
@@ -878,8 +1058,14 @@ contract Comptroller is
      */
     function setCloseFactor(uint256 newCloseFactorMantissa) external {
         _checkAccessAllowed("setCloseFactor(uint256)");
-        require(MAX_CLOSE_FACTOR_MANTISSA >= newCloseFactorMantissa, "Close factor greater than maximum close factor");
-        require(MIN_CLOSE_FACTOR_MANTISSA <= newCloseFactorMantissa, "Close factor smaller than minimum close factor");
+        require(
+            MAX_CLOSE_FACTOR_MANTISSA >= newCloseFactorMantissa,
+            "Close factor greater than maximum close factor"
+        );
+        require(
+            MIN_CLOSE_FACTOR_MANTISSA <= newCloseFactorMantissa,
+            "Close factor smaller than minimum close factor"
+        );
 
         uint256 oldCloseFactorMantissa = closeFactorMantissa;
         closeFactorMantissa = newCloseFactorMantissa;
@@ -929,20 +1115,35 @@ contract Comptroller is
         }
 
         // If collateral factor != 0, fail if price == 0
-        if (newCollateralFactorMantissa != 0 && oracle.getUnderlyingPrice(address(leToken)) == 0) {
+        if (
+            newCollateralFactorMantissa != 0 &&
+            oracle.getUnderlyingPrice(address(leToken)) == 0
+        ) {
             revert PriceError(address(leToken));
         }
 
         uint256 oldCollateralFactorMantissa = market.collateralFactorMantissa;
         if (newCollateralFactorMantissa != oldCollateralFactorMantissa) {
             market.collateralFactorMantissa = newCollateralFactorMantissa;
-            emit NewCollateralFactor(leToken, oldCollateralFactorMantissa, newCollateralFactorMantissa);
+            emit NewCollateralFactor(
+                leToken,
+                oldCollateralFactorMantissa,
+                newCollateralFactorMantissa
+            );
         }
 
-        uint256 oldLiquidationThresholdMantissa = market.liquidationThresholdMantissa;
-        if (newLiquidationThresholdMantissa != oldLiquidationThresholdMantissa) {
-            market.liquidationThresholdMantissa = newLiquidationThresholdMantissa;
-            emit NewLiquidationThreshold(leToken, oldLiquidationThresholdMantissa, newLiquidationThresholdMantissa);
+        uint256 oldLiquidationThresholdMantissa = market
+            .liquidationThresholdMantissa;
+        if (
+            newLiquidationThresholdMantissa != oldLiquidationThresholdMantissa
+        ) {
+            market
+                .liquidationThresholdMantissa = newLiquidationThresholdMantissa;
+            emit NewLiquidationThreshold(
+                leToken,
+                oldLiquidationThresholdMantissa,
+                newLiquidationThresholdMantissa
+            );
         }
     }
 
@@ -953,8 +1154,13 @@ contract Comptroller is
      * @custom:event Emits NewLiquidationIncentive on success
      * @custom:access Controlled by AccessControlManager
      */
-    function setLiquidationIncentive(uint256 newLiquidationIncentiveMantissa) external {
-        require(newLiquidationIncentiveMantissa >= MANTISSA_ONE, "liquidation incentive should be greater than 1e18");
+    function setLiquidationIncentive(
+        uint256 newLiquidationIncentiveMantissa
+    ) external {
+        require(
+            newLiquidationIncentiveMantissa >= MANTISSA_ONE,
+            "liquidation incentive should be greater than 1e18"
+        );
 
         _checkAccessAllowed("setLiquidationIncentive(uint256)");
 
@@ -965,7 +1171,10 @@ contract Comptroller is
         liquidationIncentiveMantissa = newLiquidationIncentiveMantissa;
 
         // Emit event with old incentive, new incentive
-        emit NewLiquidationIncentive(oldLiquidationIncentiveMantissa, newLiquidationIncentiveMantissa);
+        emit NewLiquidationIncentive(
+            oldLiquidationIncentiveMantissa,
+            newLiquidationIncentiveMantissa
+        );
     }
 
     /**
@@ -1010,13 +1219,19 @@ contract Comptroller is
      * @param newBorrowCaps The new borrow cap values in underlying to be set. A value of type(uint256).max corresponds to unlimited borrowing.
      * @custom:access Controlled by AccessControlManager
      */
-    function setMarketBorrowCaps(LeToken[] calldata leTokens, uint256[] calldata newBorrowCaps) external {
+    function setMarketBorrowCaps(
+        LeToken[] calldata leTokens,
+        uint256[] calldata newBorrowCaps
+    ) external {
         _checkAccessAllowed("setMarketBorrowCaps(address[],uint256[])");
 
         uint256 numMarkets = leTokens.length;
         uint256 numBorrowCaps = newBorrowCaps.length;
 
-        require(numMarkets != 0 && numMarkets == numBorrowCaps, "invalid input");
+        require(
+            numMarkets != 0 && numMarkets == numBorrowCaps,
+            "invalid input"
+        );
 
         _ensureMaxLoops(numMarkets);
 
@@ -1036,12 +1251,18 @@ contract Comptroller is
      * @param newSupplyCaps The new supply cap values in underlying to be set. A value of type(uint256).max corresponds to unlimited supply.
      * @custom:access Controlled by AccessControlManager
      */
-    function setMarketSupplyCaps(LeToken[] calldata leTokens, uint256[] calldata newSupplyCaps) external {
+    function setMarketSupplyCaps(
+        LeToken[] calldata leTokens,
+        uint256[] calldata newSupplyCaps
+    ) external {
         _checkAccessAllowed("setMarketSupplyCaps(address[],uint256[])");
         uint256 leTokensCount = leTokens.length;
 
         require(leTokensCount != 0, "invalid number of markets");
-        require(leTokensCount == newSupplyCaps.length, "invalid number of markets");
+        require(
+            leTokensCount == newSupplyCaps.length,
+            "invalid number of markets"
+        );
 
         _ensureMaxLoops(leTokensCount);
 
@@ -1059,7 +1280,11 @@ contract Comptroller is
      * @param paused The new paused state (true=paused, false=unpaused)
      * @custom:access Controlled by AccessControlManager
      */
-    function setActionsPaused(LeToken[] calldata marketsList, Action[] calldata actionsList, bool paused) external {
+    function setActionsPaused(
+        LeToken[] calldata marketsList,
+        Action[] calldata actionsList,
+        bool paused
+    ) external {
         _checkAccessAllowed("setActionsPaused(address[],uint256[],bool)");
 
         uint256 marketsCount = marketsList.length;
@@ -1069,7 +1294,11 @@ contract Comptroller is
 
         for (uint256 marketIdx; marketIdx < marketsCount; ++marketIdx) {
             for (uint256 actionIdx; actionIdx < actionsCount; ++actionIdx) {
-                _setActionPaused(address(marketsList[marketIdx]), actionsList[actionIdx], paused);
+                _setActionPaused(
+                    address(marketsList[marketIdx]),
+                    actionsList[actionIdx],
+                    paused
+                );
             }
         }
     }
@@ -1082,12 +1311,17 @@ contract Comptroller is
      * @param newMinLiquidatableCollateral The new min liquidatable collateral (in USD).
      * @custom:access Controlled by AccessControlManager
      */
-    function setMinLiquidatableCollateral(uint256 newMinLiquidatableCollateral) external {
+    function setMinLiquidatableCollateral(
+        uint256 newMinLiquidatableCollateral
+    ) external {
         _checkAccessAllowed("setMinLiquidatableCollateral(uint256)");
 
         uint256 oldMinLiquidatableCollateral = minLiquidatableCollateral;
         minLiquidatableCollateral = newMinLiquidatableCollateral;
-        emit NewMinLiquidatableCollateral(oldMinLiquidatableCollateral, newMinLiquidatableCollateral);
+        emit NewMinLiquidatableCollateral(
+            oldMinLiquidatableCollateral,
+            newMinLiquidatableCollateral
+        );
     }
 
     /**
@@ -1098,8 +1332,13 @@ contract Comptroller is
      * @custom:access Only Governance
      * @custom:event Emits NewRewardsDistributor with distributor address
      */
-    function addRewardsDistributor(RewardsDistributor _rewardsDistributor) external onlyOwner {
-        require(!rewardsDistributorExists[address(_rewardsDistributor)], "already exists");
+    function addRewardsDistributor(
+        RewardsDistributor _rewardsDistributor
+    ) external onlyOwner {
+        require(
+            !rewardsDistributorExists[address(_rewardsDistributor)],
+            "already exists"
+        );
 
         uint256 rewardsDistributorsLen = rewardsDistributors.length;
         _ensureMaxLoops(rewardsDistributorsLen + 1);
@@ -1113,7 +1352,10 @@ contract Comptroller is
             _rewardsDistributor.initializeMarket(address(allMarkets[i]));
         }
 
-        emit NewRewardsDistributor(address(_rewardsDistributor), address(_rewardsDistributor.rewardToken()));
+        emit NewRewardsDistributor(
+            address(_rewardsDistributor),
+            address(_rewardsDistributor.rewardToken())
+        );
     }
 
     /**
@@ -1123,7 +1365,9 @@ contract Comptroller is
      * @custom:event Emits NewPriceOracle on success
      * @custom:error ZeroAddressNotAllowed is thrown when the new oracle address is zero
      */
-    function setPriceOracle(ResilientOracleInterface newOracle) external onlyOwner {
+    function setPriceOracle(
+        ResilientOracleInterface newOracle
+    ) external onlyOwner {
         ensureNonzeroAddress(address(newOracle));
 
         ResilientOracleInterface oldOracle = oracle;
@@ -1156,7 +1400,10 @@ contract Comptroller is
      * @param leTokenBorrowed Borrowed leToken
      * @param enable Whether to enable forced liquidations
      */
-    function setForcedLiquidation(address leTokenBorrowed, bool enable) external {
+    function setForcedLiquidation(
+        address leTokenBorrowed,
+        bool enable
+    ) external {
         _checkAccessAllowed("setForcedLiquidation(address,bool)");
         ensureNonzeroAddress(leTokenBorrowed);
 
@@ -1178,8 +1425,15 @@ contract Comptroller is
      */
     function getAccountLiquidity(
         address account
-    ) external view returns (uint256 error, uint256 liquidity, uint256 shortfall) {
-        AccountLiquiditySnapshot memory snapshot = _getCurrentLiquiditySnapshot(account, _getLiquidationThreshold);
+    )
+        external
+        view
+        returns (uint256 error, uint256 liquidity, uint256 shortfall)
+    {
+        AccountLiquiditySnapshot memory snapshot = _getCurrentLiquiditySnapshot(
+            account,
+            _getLiquidationThreshold
+        );
         return (NO_ERROR, snapshot.liquidity, snapshot.shortfall);
     }
 
@@ -1193,8 +1447,15 @@ contract Comptroller is
      */
     function getBorrowingPower(
         address account
-    ) external view returns (uint256 error, uint256 liquidity, uint256 shortfall) {
-        AccountLiquiditySnapshot memory snapshot = _getCurrentLiquiditySnapshot(account, _getCollateralFactor);
+    )
+        external
+        view
+        returns (uint256 error, uint256 liquidity, uint256 shortfall)
+    {
+        AccountLiquiditySnapshot memory snapshot = _getCurrentLiquiditySnapshot(
+            account,
+            _getCollateralFactor
+        );
         return (NO_ERROR, snapshot.liquidity, snapshot.shortfall);
     }
 
@@ -1214,14 +1475,19 @@ contract Comptroller is
         address leTokenModify,
         uint256 redeemTokens,
         uint256 borrowAmount
-    ) external view returns (uint256 error, uint256 liquidity, uint256 shortfall) {
-        AccountLiquiditySnapshot memory snapshot = _getHypotheticalLiquiditySnapshot(
-            account,
-            LeToken(leTokenModify),
-            redeemTokens,
-            borrowAmount,
-            _getCollateralFactor
-        );
+    )
+        external
+        view
+        returns (uint256 error, uint256 liquidity, uint256 shortfall)
+    {
+        AccountLiquiditySnapshot
+            memory snapshot = _getHypotheticalLiquiditySnapshot(
+                account,
+                LeToken(leTokenModify),
+                redeemTokens,
+                borrowAmount,
+                _getCollateralFactor
+            );
         return (NO_ERROR, snapshot.liquidity, snapshot.shortfall);
     }
 
@@ -1250,7 +1516,9 @@ contract Comptroller is
      * @param account The address of the account to pull assets for
      * @return A list with the assets the account has entered
      */
-    function getAssetsIn(address account) external view returns (LeToken[] memory) {
+    function getAssetsIn(
+        address account
+    ) external view returns (LeToken[] memory) {
         LeToken[] memory assetsIn = accountAssets[account];
 
         return assetsIn;
@@ -1262,7 +1530,10 @@ contract Comptroller is
      * @param leToken The leToken to check
      * @return True if the account is in the market specified, otherwise false.
      */
-    function checkMembership(address account, LeToken leToken) external view returns (bool) {
+    function checkMembership(
+        address account,
+        LeToken leToken
+    ) external view returns (bool) {
         return markets[address(leToken)].accountMembership[account];
     }
 
@@ -1282,8 +1553,12 @@ contract Comptroller is
         uint256 actualRepayAmount
     ) external view override returns (uint256 error, uint256 tokensToSeize) {
         /* Read oracle prices for borrowed and collateral markets */
-        uint256 priceBorrowedMantissa = _safeGetUnderlyingPrice(LeToken(leTokenBorrowed));
-        uint256 priceCollateralMantissa = _safeGetUnderlyingPrice(LeToken(leTokenCollateral));
+        uint256 priceBorrowedMantissa = _safeGetUnderlyingPrice(
+            LeToken(leTokenBorrowed)
+        );
+        uint256 priceCollateralMantissa = _safeGetUnderlyingPrice(
+            LeToken(leTokenCollateral)
+        );
 
         /*
          * Get the exchange rate and calculate the number of collateral tokens to seize:
@@ -1291,14 +1566,21 @@ contract Comptroller is
          *  seizeTokens = seizeAmount / exchangeRate
          *   = actualRepayAmount * (liquidationIncentive * priceBorrowed) / (priceCollateral * exchangeRate)
          */
-        uint256 exchangeRateMantissa = LeToken(leTokenCollateral).exchangeRateStored(); // Note: reverts on error
+        uint256 exchangeRateMantissa = LeToken(leTokenCollateral)
+            .exchangeRateStored(); // Note: reverts on error
         uint256 seizeTokens;
         Exp memory numerator;
         Exp memory denominator;
         Exp memory ratio;
 
-        numerator = mul_(Exp({ mantissa: liquidationIncentiveMantissa }), Exp({ mantissa: priceBorrowedMantissa }));
-        denominator = mul_(Exp({ mantissa: priceCollateralMantissa }), Exp({ mantissa: exchangeRateMantissa }));
+        numerator = mul_(
+            Exp({mantissa: liquidationIncentiveMantissa}),
+            Exp({mantissa: priceBorrowedMantissa})
+        );
+        denominator = mul_(
+            Exp({mantissa: priceCollateralMantissa}),
+            Exp({mantissa: exchangeRateMantissa})
+        );
         ratio = div_(numerator, denominator);
 
         seizeTokens = mul_ScalarTruncate(ratio, actualRepayAmount);
@@ -1311,7 +1593,9 @@ contract Comptroller is
      * @param leToken The leToken to get the reward speeds for
      * @return rewardSpeeds Array of total supply and borrow speeds and reward token for all reward distributors
      */
-    function getRewardsByMarket(address leToken) external view returns (RewardSpeeds[] memory rewardSpeeds) {
+    function getRewardsByMarket(
+        address leToken
+    ) external view returns (RewardSpeeds[] memory rewardSpeeds) {
         uint256 rewardsDistributorsLength = rewardsDistributors.length;
         rewardSpeeds = new RewardSpeeds[](rewardsDistributorsLength);
         for (uint256 i; i < rewardsDistributorsLength; ++i) {
@@ -1319,7 +1603,9 @@ contract Comptroller is
             address rewardToken = address(rewardsDistributor.rewardToken());
             rewardSpeeds[i] = RewardSpeeds({
                 rewardToken: rewardToken,
-                supplySpeed: rewardsDistributor.rewardTokenSupplySpeeds(leToken),
+                supplySpeed: rewardsDistributor.rewardTokenSupplySpeeds(
+                    leToken
+                ),
                 borrowSpeed: rewardsDistributor.rewardTokenBorrowSpeeds(leToken)
             });
         }
@@ -1330,7 +1616,11 @@ contract Comptroller is
      * @notice Return all reward distributors for this pool
      * @return Array of RewardDistributor addresses
      */
-    function getRewardDistributors() external view returns (RewardsDistributor[] memory) {
+    function getRewardDistributors()
+        external
+        view
+        returns (RewardsDistributor[] memory)
+    {
         return rewardsDistributors;
     }
 
@@ -1346,14 +1636,17 @@ contract Comptroller is
      * @notice Update the prices of all the tokens associated with the provided account
      * @param account Address of the account to get associated tokens with
      */
-    function updatePrices(address account) public {
+    function updatePrices(
+        address account,
+        bytes[] calldata priceUpdateData
+    ) public {
         LeToken[] memory leTokens = accountAssets[account];
         uint256 leTokensCount = leTokens.length;
 
         ResilientOracleInterface oracle_ = oracle;
 
         for (uint256 i; i < leTokensCount; ++i) {
-            oracle_.updatePrice(address(leTokens[i]));
+            oracle_.updatePrice(address(leTokens[i]), priceUpdateData);
         }
     }
 
@@ -1363,7 +1656,10 @@ contract Comptroller is
      * @param action Action to check
      * @return paused True if the action is paused otherwise false
      */
-    function actionPaused(address market, Action action) public view returns (bool) {
+    function actionPaused(
+        address market,
+        Action action
+    ) public view returns (bool) {
         return _actionPaused[market][action];
     }
 
@@ -1420,8 +1716,15 @@ contract Comptroller is
      * @param action Action id to pause/unpause
      * @param paused The new paused state (true=paused, false=unpaused)
      */
-    function _setActionPaused(address market, Action action, bool paused) internal {
-        require(markets[market].isListed, "cannot pause a market that is not listed");
+    function _setActionPaused(
+        address market,
+        Action action,
+        bool paused
+    ) internal {
+        require(
+            markets[market].isListed,
+            "cannot pause a market that is not listed"
+        );
         _actionPaused[market][action] = paused;
         emit ActionPausedMarket(LeToken(market), action, paused);
     }
@@ -1432,7 +1735,12 @@ contract Comptroller is
      * @param redeemer Account redeeming the tokens
      * @param redeemTokens The number of tokens to redeem
      */
-    function _checkRedeemAllowed(address leToken, address redeemer, uint256 redeemTokens) internal {
+    function _checkRedeemAllowed(
+        address leToken,
+        address redeemer,
+        uint256 redeemTokens,
+        bytes[] calldata priceUpdateData
+    ) internal {
         Market storage market = markets[leToken];
 
         if (!market.isListed) {
@@ -1445,16 +1753,17 @@ contract Comptroller is
         }
 
         // Update the prices of tokens
-        updatePrices(redeemer);
+        updatePrices(redeemer, priceUpdateData);
 
         /* Otherwise, perform a hypothetical liquidity check to guard against shortfall */
-        AccountLiquiditySnapshot memory snapshot = _getHypotheticalLiquiditySnapshot(
-            redeemer,
-            LeToken(leToken),
-            redeemTokens,
-            0,
-            _getCollateralFactor
-        );
+        AccountLiquiditySnapshot
+            memory snapshot = _getHypotheticalLiquiditySnapshot(
+                redeemer,
+                LeToken(leToken),
+                redeemTokens,
+                0,
+                _getCollateralFactor
+            );
         if (snapshot.shortfall > 0) {
             revert InsufficientLiquidity();
         }
@@ -1473,7 +1782,14 @@ contract Comptroller is
         address account,
         function(LeToken) internal view returns (Exp memory) weight
     ) internal view returns (AccountLiquiditySnapshot memory snapshot) {
-        return _getHypotheticalLiquiditySnapshot(account, LeToken(address(0)), 0, 0, weight);
+        return
+            _getHypotheticalLiquiditySnapshot(
+                account,
+                LeToken(address(0)),
+                0,
+                0,
+                weight
+            );
     }
 
     /**
@@ -1503,16 +1819,22 @@ contract Comptroller is
             LeToken asset = assets[i];
 
             // Read the balances and exchange rate from the leToken
-            (uint256 leTokenBalance, uint256 borrowBalance, uint256 exchangeRateMantissa) = _safeGetAccountSnapshot(
-                asset,
-                account
-            );
+            (
+                uint256 leTokenBalance,
+                uint256 borrowBalance,
+                uint256 exchangeRateMantissa
+            ) = _safeGetAccountSnapshot(asset, account);
 
             // Get the normalized price of the asset
-            Exp memory oraclePrice = Exp({ mantissa: _safeGetUnderlyingPrice(asset) });
+            Exp memory oraclePrice = Exp({
+                mantissa: _safeGetUnderlyingPrice(asset)
+            });
 
             // Pre-compute conversion factors from leTokens -> usd
-            Exp memory leTokenPrice = mul_(Exp({ mantissa: exchangeRateMantissa }), oraclePrice);
+            Exp memory leTokenPrice = mul_(
+                Exp({mantissa: exchangeRateMantissa}),
+                oraclePrice
+            );
             Exp memory weightedLeTokenPrice = mul_(weight(asset), leTokenPrice);
 
             // weightedCollateral += weightedLeTokenPrice * leTokenBalance
@@ -1523,20 +1845,36 @@ contract Comptroller is
             );
 
             // totalCollateral += leTokenPrice * leTokenBalance
-            snapshot.totalCollateral = mul_ScalarTruncateAddUInt(leTokenPrice, leTokenBalance, snapshot.totalCollateral);
+            snapshot.totalCollateral = mul_ScalarTruncateAddUInt(
+                leTokenPrice,
+                leTokenBalance,
+                snapshot.totalCollateral
+            );
 
             // borrows += oraclePrice * borrowBalance
-            snapshot.borrows = mul_ScalarTruncateAddUInt(oraclePrice, borrowBalance, snapshot.borrows);
+            snapshot.borrows = mul_ScalarTruncateAddUInt(
+                oraclePrice,
+                borrowBalance,
+                snapshot.borrows
+            );
 
             // Calculate effects of interacting with leTokenModify
             if (asset == leTokenModify) {
                 // redeem effect
                 // effects += tokensToDenom * redeemTokens
-                snapshot.effects = mul_ScalarTruncateAddUInt(weightedLeTokenPrice, redeemTokens, snapshot.effects);
+                snapshot.effects = mul_ScalarTruncateAddUInt(
+                    weightedLeTokenPrice,
+                    redeemTokens,
+                    snapshot.effects
+                );
 
                 // borrow effect
                 // effects += oraclePrice * borrowAmount
-                snapshot.effects = mul_ScalarTruncateAddUInt(oraclePrice, borrowAmount, snapshot.effects);
+                snapshot.effects = mul_ScalarTruncateAddUInt(
+                    oraclePrice,
+                    borrowAmount,
+                    snapshot.effects
+                );
             }
         }
 
@@ -1544,11 +1882,15 @@ contract Comptroller is
         // These are safe, as the underflow condition is checked first
         unchecked {
             if (snapshot.weightedCollateral > borrowPlusEffects) {
-                snapshot.liquidity = snapshot.weightedCollateral - borrowPlusEffects;
+                snapshot.liquidity =
+                    snapshot.weightedCollateral -
+                    borrowPlusEffects;
                 snapshot.shortfall = 0;
             } else {
                 snapshot.liquidity = 0;
-                snapshot.shortfall = borrowPlusEffects - snapshot.weightedCollateral;
+                snapshot.shortfall =
+                    borrowPlusEffects -
+                    snapshot.weightedCollateral;
             }
         }
 
@@ -1560,7 +1902,9 @@ contract Comptroller is
      * @param asset Address for asset to query price
      * @return Underlying price
      */
-    function _safeGetUnderlyingPrice(LeToken asset) internal view returns (uint256) {
+    function _safeGetUnderlyingPrice(
+        LeToken asset
+    ) internal view returns (uint256) {
         uint256 oraclePriceMantissa = oracle.getUnderlyingPrice(address(asset));
         if (oraclePriceMantissa == 0) {
             revert PriceError(address(asset));
@@ -1573,8 +1917,11 @@ contract Comptroller is
      * @param asset Address for asset
      * @return Collateral factor as exponential
      */
-    function _getCollateralFactor(LeToken asset) internal view returns (Exp memory) {
-        return Exp({ mantissa: markets[address(asset)].collateralFactorMantissa });
+    function _getCollateralFactor(
+        LeToken asset
+    ) internal view returns (Exp memory) {
+        return
+            Exp({mantissa: markets[address(asset)].collateralFactorMantissa});
     }
 
     /**
@@ -1582,8 +1929,13 @@ contract Comptroller is
      * @param asset Address for asset to liquidation threshold
      * @return Liquidation threshold as exponential
      */
-    function _getLiquidationThreshold(LeToken asset) internal view returns (Exp memory) {
-        return Exp({ mantissa: markets[address(asset)].liquidationThresholdMantissa });
+    function _getLiquidationThreshold(
+        LeToken asset
+    ) internal view returns (Exp memory) {
+        return
+            Exp({
+                mantissa: markets[address(asset)].liquidationThresholdMantissa
+            });
     }
 
     /**
@@ -1597,9 +1949,18 @@ contract Comptroller is
     function _safeGetAccountSnapshot(
         LeToken leToken,
         address user
-    ) internal view returns (uint256 leTokenBalance, uint256 borrowBalance, uint256 exchangeRateMantissa) {
+    )
+        internal
+        view
+        returns (
+            uint256 leTokenBalance,
+            uint256 borrowBalance,
+            uint256 exchangeRateMantissa
+        )
+    {
         uint256 err;
-        (err, leTokenBalance, borrowBalance, exchangeRateMantissa) = leToken.getAccountSnapshot(user);
+        (err, leTokenBalance, borrowBalance, exchangeRateMantissa) = leToken
+            .getAccountSnapshot(user);
         if (err != 0) {
             revert SnapshotError(address(leToken), user);
         }
@@ -1617,7 +1978,10 @@ contract Comptroller is
     /// @notice Reverts if a certain action is paused on a market
     /// @param market Market to check
     /// @param action Action to check
-    function _checkActionPauseState(address market, Action action) private view {
+    function _checkActionPauseState(
+        address market,
+        Action action
+    ) private view {
         if (actionPaused(market, action)) {
             revert ActionPaused(market, action);
         }

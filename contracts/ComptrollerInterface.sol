@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma solidity 0.8.13;
 
-import { LeToken } from "./LeToken.sol";
-import { RewardsDistributor } from "./Rewards/RewardsDistributor.sol";
-import { ResilientOracleInterface } from "./access-controll/interfaces/OracleInterface.sol";
+import {LeToken} from "./LeToken.sol";
+import {RewardsDistributor} from "./Rewards/RewardsDistributor.sol";
+import {ResilientOracleInterface} from "./access-controll/interfaces/OracleInterface.sol";
 
 enum Action {
     MINT,
@@ -25,26 +25,50 @@ enum Action {
 interface ComptrollerInterface {
     /*** Assets You Are In ***/
 
-    function enterMarkets(address[] calldata leTokens) external returns (uint256[] memory);
+    function enterMarkets(
+        address[] calldata leTokens
+    ) external returns (uint256[] memory);
 
-    function exitMarket(address leToken) external returns (uint256);
+    function exitMarket(
+        address leToken,
+        bytes[] memory priceUpdateData
+    ) external returns (uint256);
 
     /*** Policy Hooks ***/
 
-    function preMintHook(address leToken, address minter, uint256 mintAmount) external;
+    function preMintHook(
+        address leToken,
+        address minter,
+        uint256 mintAmount
+    ) external;
 
-    function preRedeemHook(address leToken, address redeemer, uint256 redeemTokens) external;
+    function preRedeemHook(
+        address leToken,
+        address redeemer,
+        uint256 redeemTokens,
+        bytes[] calldata priceUpdateData
+    ) external;
 
-    function preBorrowHook(address leToken, address borrower, uint256 borrowAmount) external;
+    function preBorrowHook(
+        address leToken,
+        address borrower,
+        uint256 borrowAmount,
+        bytes[] calldata priceUpdateData
+    ) external;
 
-    function preRepayHook(address leToken, address borrower) external;
+    function preRepayHook(
+        address leToken,
+        address borrower,
+        bytes[] calldata priceUpdateData
+    ) external;
 
     function preLiquidateHook(
         address leTokenBorrowed,
         address leTokenCollateral,
         address borrower,
         uint256 repayAmount,
-        bool skipLiquidityCheck
+        bool skipLiquidityCheck,
+        bytes[] calldata priceUpdateData
     ) external;
 
     function preSeizeHook(
@@ -54,11 +78,25 @@ interface ComptrollerInterface {
         address borrower
     ) external;
 
-    function borrowVerify(address leToken, address borrower, uint borrowAmount) external;
+    function borrowVerify(
+        address leToken,
+        address borrower,
+        uint borrowAmount
+    ) external;
 
-    function mintVerify(address leToken, address minter, uint mintAmount, uint mintTokens) external;
+    function mintVerify(
+        address leToken,
+        address minter,
+        uint mintAmount,
+        uint mintTokens
+    ) external;
 
-    function redeemVerify(address leToken, address redeemer, uint redeemAmount, uint redeemTokens) external;
+    function redeemVerify(
+        address leToken,
+        address redeemer,
+        uint redeemAmount,
+        uint redeemTokens
+    ) external;
 
     function repayBorrowVerify(
         address leToken,
@@ -85,9 +123,19 @@ interface ComptrollerInterface {
         uint seizeTokens
     ) external;
 
-    function transferVerify(address leToken, address src, address dst, uint transferTokens) external;
+    function transferVerify(
+        address leToken,
+        address src,
+        address dst,
+        uint transferTokens
+    ) external;
 
-    function preTransferHook(address leToken, address src, address dst, uint256 transferTokens) external;
+    function preTransferHook(
+        address leToken,
+        address src,
+        address dst,
+        uint256 transferTokens
+    ) external;
 
     function isComptroller() external view returns (bool);
 
@@ -101,7 +149,10 @@ interface ComptrollerInterface {
 
     function getAllMarkets() external view returns (LeToken[] memory);
 
-    function actionPaused(address market, Action action) external view returns (bool);
+    function actionPaused(
+        address market,
+        Action action
+    ) external view returns (bool);
 }
 
 /**
@@ -122,7 +173,10 @@ interface ComptrollerViewInterface {
 
     function minLiquidatableCollateral() external view returns (uint256);
 
-    function getRewardDistributors() external view returns (RewardsDistributor[] memory);
+    function getRewardDistributors()
+        external
+        view
+        returns (RewardsDistributor[] memory);
 
     function getAllMarkets() external view returns (LeToken[] memory);
 
@@ -130,5 +184,8 @@ interface ComptrollerViewInterface {
 
     function supplyCaps(address) external view returns (uint256);
 
-    function approvedDelegates(address user, address delegate) external view returns (bool);
+    function approvedDelegates(
+        address user,
+        address delegate
+    ) external view returns (bool);
 }
