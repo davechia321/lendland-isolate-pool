@@ -1,10 +1,11 @@
 import { DeployFunction } from "hardhat-deploy/types";
 import { HardhatRuntimeEnvironment } from "hardhat/types";
 import { globalConfig } from "../helpers/deploymentConfig";
+import { network } from "hardhat";
 
 const func: DeployFunction = async function ({ deployments, getNamedAccounts }: HardhatRuntimeEnvironment) {
 	const { deploy } = deployments;
-	const { tokensConfig } = await globalConfig;
+	const { tokensConfig } = globalConfig[network.name];
 	const { deployer } = await getNamedAccounts();
 
 	for (const token of tokensConfig) {
@@ -24,4 +25,5 @@ const func: DeployFunction = async function ({ deployments, getNamedAccounts }: 
 }
 
 func.tags = ["MockTokens"];
+func.skip = async (hre: HardhatRuntimeEnvironment) => hre.network.live;
 export default func;

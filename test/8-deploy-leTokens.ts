@@ -17,7 +17,7 @@ describe("Deploy leTokens", () => {
         this.networkName = network.name === "hardhat" ? "bobamainnet" : network.name;
     });
 
-    it("comptoller beacon deployment", async function () {
+    it("leToken beacon deployment", async function () {
         const leTokenImpl: DeployResult = await this.deploy("LeTokenImpl", {
             contract: "LeToken",
             from: this.deployer,

@@ -14,7 +14,7 @@ enum InterestRateModels {
 	JumpRate,
 }
 
-const ANY_CONTRACT = ethers.constants.AddressZero;
+export const ANY_CONTRACT = ethers.constants.AddressZero;
 const BLOCKS_PER_YEAR = 10_512_000; // assuming a block is mined every 3 seconds
 // const BSC_BLOCKS_PER_YEAR = 10_512_000; // assuming a block is mined every 3 seconds
 // const ETH_BLOCKS_PER_YEAR = 2_628_000; // assuming a block is mined every 12 seconds
@@ -58,15 +58,16 @@ const deployerPermissions = (): AccessControlEntry[] => {
 export const preconfiguredAddresses = {
 	hardhat: {
 		LeTreasury: "account:deployer",
+		AccessControlManager: "0xf37530A8a810Fcb501AA0Ecd0B0699388F0F2209",
 	},
 	bobamainnet: {
-		AccessControlManager: "",
+		AccessControlManager: "0xf37530A8a810Fcb501AA0Ecd0B0699388F0F2209",
 		SwapRouter: "",
 		Shortfall: "0xf37530A8a810Fcb501AA0Ecd0B0699388F0F2209",
 		LeTreasury: "account:deployer"
 	},
 	sepolia: {
-		AccessControlManager: "",
+		AccessControlManager: "0xf37530A8a810Fcb501AA0Ecd0B0699388F0F2209",
 		LeTreasury: "account:deployer"
 	}
 };
@@ -125,13 +126,13 @@ const globalConfig: NetworkConfig = {
 						initialSupply: convertToUnit(10_000, 18),
 						supplyCap: convertToUnit(500_000, 18),
 						borrowCap: convertToUnit(200_000, 18),
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						leTokenReceiver: preconfiguredAddresses.sepolia.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					},
 					{
-						name: "USDC (BOBALELA)",
-						asset: "USDC",
-						symbol: "leUSDC_BOBALELA",
+						name: "LELA (BOBALELA)",
+						asset: "LELA",
+						symbol: "leLELA_BOBALELA",
 						rateModel: InterestRateModels.JumpRate.toString(),
 						baseRatePerYear: convertToUnit("0.02", 18),
 						multiplierPerYear: convertToUnit("0.05", 18),
@@ -140,10 +141,10 @@ const globalConfig: NetworkConfig = {
 						collateralFactor: convertToUnit("0.8", 18),
 						liquidationThreshold: convertToUnit("0.88", 18),
 						reserveFactor: convertToUnit("0.1", 18),
-						initialSupply: convertToUnit(10_000, 6), // USDC has 6 decimals on testnet
-						supplyCap: convertToUnit(1_000_000, 6), // USDC has 6 decimals on testnet
-						borrowCap: convertToUnit(400_000, 6), // USDC has 6 decimals on testnet
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						initialSupply: convertToUnit(10_000, 18), // USDC has 18 decimals on testnet
+						supplyCap: convertToUnit(1_000_000, 18), // USDC has 18 decimals on testnet
+						borrowCap: convertToUnit(400_000, 18), // USDC has 18 decimals on testnet
+						leTokenReceiver: preconfiguredAddresses.sepolia.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					}
 				],
@@ -178,7 +179,7 @@ const globalConfig: NetworkConfig = {
 						initialSupply: convertToUnit(10_000, 18),
 						supplyCap: convertToUnit(500_000, 18),
 						borrowCap: convertToUnit(200_000, 18),
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						leTokenReceiver: preconfiguredAddresses.sepolia.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					},
 					{
@@ -196,7 +197,7 @@ const globalConfig: NetworkConfig = {
 						initialSupply: convertToUnit(10_000, 6), // USDC has 6 decimals on testnet
 						supplyCap: convertToUnit(1_000_000, 6), // USDC has 6 decimals on testnet
 						borrowCap: convertToUnit(400_000, 6), // USDC has 6 decimals on testnet
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						leTokenReceiver: preconfiguredAddresses.sepolia.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					}
 				],
@@ -224,7 +225,7 @@ const globalConfig: NetworkConfig = {
 						initialSupply: convertToUnit(10_000, 18),
 						supplyCap: convertToUnit(500_000, 18),
 						borrowCap: convertToUnit(200_000, 18),
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						leTokenReceiver: preconfiguredAddresses.sepolia.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					},
 					{
@@ -242,7 +243,7 @@ const globalConfig: NetworkConfig = {
 						initialSupply: convertToUnit(10_000, 18),
 						supplyCap: convertToUnit(1_000_000, 18),
 						borrowCap: convertToUnit(400_000, 18),
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						leTokenReceiver: preconfiguredAddresses.sepolia.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					}
 				],
@@ -270,7 +271,7 @@ const globalConfig: NetworkConfig = {
 						initialSupply: convertToUnit(10_000, 18),
 						supplyCap: convertToUnit(500_000, 18),
 						borrowCap: convertToUnit(200_000, 18),
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						leTokenReceiver: preconfiguredAddresses.sepolia.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					},
 					{
@@ -288,53 +289,7 @@ const globalConfig: NetworkConfig = {
 						initialSupply: convertToUnit(10_000, 6), // USDC has 6 decimals on testnet
 						supplyCap: convertToUnit(1_000_000, 6), // USDC has 6 decimals on testnet
 						borrowCap: convertToUnit(400_000, 6), // USDC has 6 decimals on testnet
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
-						reduceReservesBlockDelta: "100",
-					}
-				],
-				rewards: [],
-			},
-			{
-				id: "BOBALELA",
-				name: "BOBA LELA",
-				closeFactor: convertToUnit("0.5", 18),
-				liquidationIncentive: convertToUnit("1.1", 18),
-				minLiquidatableCollateral: convertToUnit("100", 18),
-				letokens: [
-					{
-						name: "BOBA (BOBALELA)",
-						asset: "BOBA",
-						symbol: "leBOBA_BOBALELA",
-						rateModel: InterestRateModels.JumpRate.toString(),
-						baseRatePerYear: convertToUnit("0.02", 18),
-						multiplierPerYear: convertToUnit("0.1", 18),
-						jumpMultiplierPerYear: convertToUnit("3", 18),
-						kink_: convertToUnit("0.8", 18),
-						collateralFactor: convertToUnit("0.65", 18),
-						liquidationThreshold: convertToUnit("0.7", 18),
-						reserveFactor: convertToUnit("0.2", 18),
-						initialSupply: convertToUnit(10_000, 18),
-						supplyCap: convertToUnit(500_000, 18),
-						borrowCap: convertToUnit(200_000, 18),
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
-						reduceReservesBlockDelta: "100",
-					},
-					{
-						name: "LELA (BOBALELA)",
-						asset: "LELA",
-						symbol: "leLELA_BOBALELA",
-						rateModel: InterestRateModels.JumpRate.toString(),
-						baseRatePerYear: convertToUnit("0.02", 18),
-						multiplierPerYear: convertToUnit("0.05", 18),
-						jumpMultiplierPerYear: convertToUnit("2.5", 18),
-						kink_: convertToUnit("0.6", 18),
-						collateralFactor: convertToUnit("0.8", 18),
-						liquidationThreshold: convertToUnit("0.88", 18),
-						reserveFactor: convertToUnit("0.1", 18),
-						initialSupply: convertToUnit(10_000, 18), // USDC has 18 decimals on testnet
-						supplyCap: convertToUnit(1_000_000, 18), // USDC has 18 decimals on testnet
-						borrowCap: convertToUnit(400_000, 18), // USDC has 18 decimals on testnet
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						leTokenReceiver: preconfiguredAddresses.sepolia.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					}
 				],
@@ -349,27 +304,27 @@ const globalConfig: NetworkConfig = {
 	sepolia: {
 		tokensConfig: [
 			{
-				isMock: true,
+				isMock: false,
 				name: "BOBA",
 				symbol: "BOBA",
 				decimals: 18,
 				tokenAddress: "0xa18bF3994C0Cc6E3b63ac420308E5383f53120D7"
 			}, {
-				isMock: true,
+				isMock: false,
 				name: "wrappedETH",
 				symbol: "WETH",
 				decimals: 18,
 				tokenAddress: "0xDeadDeAddeAddEAddeadDEaDDEAdDeaDDeAD0000"
 			},
 			{
-				isMock: true,
+				isMock: false,
 				name: "LELA",
 				symbol: "LELA",
 				decimals: 18,
 				tokenAddress: "0xA11c8D9DC9b66E209Ef60F0C8D969D3CD988782c"
 			},
 			{
-				isMock: true,
+				isMock: false,
 				name: "USDC",
 				symbol: "USDC",
 				decimals: 6,
@@ -399,13 +354,13 @@ const globalConfig: NetworkConfig = {
 						initialSupply: convertToUnit(10_000, 18),
 						supplyCap: convertToUnit(500_000, 18),
 						borrowCap: convertToUnit(200_000, 18),
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						leTokenReceiver: preconfiguredAddresses.sepolia.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					},
 					{
-						name: "USDC (BOBALELA)",
-						asset: "USDC",
-						symbol: "leUSDC_BOBALELA",
+						name: "LELA (BOBALELA)",
+						asset: "LELA",
+						symbol: "leLELA_BOBALELA",
 						rateModel: InterestRateModels.JumpRate.toString(),
 						baseRatePerYear: convertToUnit("0.02", 18),
 						multiplierPerYear: convertToUnit("0.05", 18),
@@ -414,10 +369,10 @@ const globalConfig: NetworkConfig = {
 						collateralFactor: convertToUnit("0.8", 18),
 						liquidationThreshold: convertToUnit("0.88", 18),
 						reserveFactor: convertToUnit("0.1", 18),
-						initialSupply: convertToUnit(10_000, 6), // USDC has 6 decimals on testnet
-						supplyCap: convertToUnit(1_000_000, 6), // USDC has 6 decimals on testnet
-						borrowCap: convertToUnit(400_000, 6), // USDC has 6 decimals on testnet
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						initialSupply: convertToUnit(10_000, 18), // USDC has 18 decimals on testnet
+						supplyCap: convertToUnit(1_000_000, 18), // USDC has 18 decimals on testnet
+						borrowCap: convertToUnit(400_000, 18), // USDC has 18 decimals on testnet
+						leTokenReceiver: preconfiguredAddresses.sepolia.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					}
 				],
@@ -452,7 +407,7 @@ const globalConfig: NetworkConfig = {
 						initialSupply: convertToUnit(10_000, 18),
 						supplyCap: convertToUnit(500_000, 18),
 						borrowCap: convertToUnit(200_000, 18),
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						leTokenReceiver: preconfiguredAddresses.sepolia.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					},
 					{
@@ -470,7 +425,7 @@ const globalConfig: NetworkConfig = {
 						initialSupply: convertToUnit(10_000, 6), // USDC has 6 decimals on testnet
 						supplyCap: convertToUnit(1_000_000, 6), // USDC has 6 decimals on testnet
 						borrowCap: convertToUnit(400_000, 6), // USDC has 6 decimals on testnet
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						leTokenReceiver: preconfiguredAddresses.sepolia.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					}
 				],
@@ -498,7 +453,7 @@ const globalConfig: NetworkConfig = {
 						initialSupply: convertToUnit(10_000, 18),
 						supplyCap: convertToUnit(500_000, 18),
 						borrowCap: convertToUnit(200_000, 18),
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						leTokenReceiver: preconfiguredAddresses.sepolia.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					},
 					{
@@ -516,7 +471,7 @@ const globalConfig: NetworkConfig = {
 						initialSupply: convertToUnit(10_000, 18),
 						supplyCap: convertToUnit(1_000_000, 18),
 						borrowCap: convertToUnit(400_000, 18),
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						leTokenReceiver: preconfiguredAddresses.sepolia.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					}
 				],
@@ -544,7 +499,7 @@ const globalConfig: NetworkConfig = {
 						initialSupply: convertToUnit(10_000, 18),
 						supplyCap: convertToUnit(500_000, 18),
 						borrowCap: convertToUnit(200_000, 18),
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						leTokenReceiver: preconfiguredAddresses.sepolia.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					},
 					{
@@ -562,53 +517,7 @@ const globalConfig: NetworkConfig = {
 						initialSupply: convertToUnit(10_000, 6), // USDC has 6 decimals on testnet
 						supplyCap: convertToUnit(1_000_000, 6), // USDC has 6 decimals on testnet
 						borrowCap: convertToUnit(400_000, 6), // USDC has 6 decimals on testnet
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
-						reduceReservesBlockDelta: "100",
-					}
-				],
-				rewards: [],
-			},
-			{
-				id: "BOBALELA",
-				name: "BOBA LELA",
-				closeFactor: convertToUnit("0.5", 18),
-				liquidationIncentive: convertToUnit("1.1", 18),
-				minLiquidatableCollateral: convertToUnit("100", 18),
-				letokens: [
-					{
-						name: "BOBA (BOBALELA)",
-						asset: "BOBA",
-						symbol: "leBOBA_BOBALELA",
-						rateModel: InterestRateModels.JumpRate.toString(),
-						baseRatePerYear: convertToUnit("0.02", 18),
-						multiplierPerYear: convertToUnit("0.1", 18),
-						jumpMultiplierPerYear: convertToUnit("3", 18),
-						kink_: convertToUnit("0.8", 18),
-						collateralFactor: convertToUnit("0.65", 18),
-						liquidationThreshold: convertToUnit("0.7", 18),
-						reserveFactor: convertToUnit("0.2", 18),
-						initialSupply: convertToUnit(10_000, 18),
-						supplyCap: convertToUnit(500_000, 18),
-						borrowCap: convertToUnit(200_000, 18),
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
-						reduceReservesBlockDelta: "100",
-					},
-					{
-						name: "LELA (BOBALELA)",
-						asset: "LELA",
-						symbol: "leLELA_BOBALELA",
-						rateModel: InterestRateModels.JumpRate.toString(),
-						baseRatePerYear: convertToUnit("0.02", 18),
-						multiplierPerYear: convertToUnit("0.05", 18),
-						jumpMultiplierPerYear: convertToUnit("2.5", 18),
-						kink_: convertToUnit("0.6", 18),
-						collateralFactor: convertToUnit("0.8", 18),
-						liquidationThreshold: convertToUnit("0.88", 18),
-						reserveFactor: convertToUnit("0.1", 18),
-						initialSupply: convertToUnit(10_000, 18), // USDC has 18 decimals on testnet
-						supplyCap: convertToUnit(1_000_000, 18), // USDC has 18 decimals on testnet
-						borrowCap: convertToUnit(400_000, 18), // USDC has 18 decimals on testnet
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						leTokenReceiver: preconfiguredAddresses.sepolia.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					}
 				],
@@ -623,27 +532,27 @@ const globalConfig: NetworkConfig = {
 	bobamainnet: {
 		tokensConfig: [
 			{
-				isMock: true,
+				isMock: false,
 				name: "BOBA",
 				symbol: "BOBA",
 				decimals: 18,
 				tokenAddress: "0xa18bF3994C0Cc6E3b63ac420308E5383f53120D7"
 			}, {
-				isMock: true,
+				isMock: false,
 				name: "wrappedETH",
 				symbol: "WETH",
 				decimals: 18,
 				tokenAddress: "0xDeadDeAddeAddEAddeadDEaDDEAdDeaDDeAD0000"
 			},
 			{
-				isMock: true,
+				isMock: false,
 				name: "LELA",
 				symbol: "LELA",
 				decimals: 18,
 				tokenAddress: "0xA11c8D9DC9b66E209Ef60F0C8D969D3CD988782c"
 			},
 			{
-				isMock: true,
+				isMock: false,
 				name: "USDC",
 				symbol: "USDC",
 				decimals: 6,
@@ -673,13 +582,13 @@ const globalConfig: NetworkConfig = {
 						initialSupply: convertToUnit(10_000, 18),
 						supplyCap: convertToUnit(500_000, 18),
 						borrowCap: convertToUnit(200_000, 18),
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						leTokenReceiver: preconfiguredAddresses.bobamainnet.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					},
 					{
-						name: "USDC (BOBALELA)",
-						asset: "USDC",
-						symbol: "leUSDC_BOBALELA",
+						name: "LELA (BOBALELA)",
+						asset: "LELA",
+						symbol: "leLELA_BOBALELA",
 						rateModel: InterestRateModels.JumpRate.toString(),
 						baseRatePerYear: convertToUnit("0.02", 18),
 						multiplierPerYear: convertToUnit("0.05", 18),
@@ -688,10 +597,10 @@ const globalConfig: NetworkConfig = {
 						collateralFactor: convertToUnit("0.8", 18),
 						liquidationThreshold: convertToUnit("0.88", 18),
 						reserveFactor: convertToUnit("0.1", 18),
-						initialSupply: convertToUnit(10_000, 6), // USDC has 6 decimals on testnet
-						supplyCap: convertToUnit(1_000_000, 6), // USDC has 6 decimals on testnet
-						borrowCap: convertToUnit(400_000, 6), // USDC has 6 decimals on testnet
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						initialSupply: convertToUnit(10_000, 18), // USDC has 18 decimals on testnet
+						supplyCap: convertToUnit(1_000_000, 18), // USDC has 18 decimals on testnet
+						borrowCap: convertToUnit(400_000, 18), // USDC has 18 decimals on testnet
+						leTokenReceiver: preconfiguredAddresses.bobamainnet.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					}
 				],
@@ -726,7 +635,7 @@ const globalConfig: NetworkConfig = {
 						initialSupply: convertToUnit(10_000, 18),
 						supplyCap: convertToUnit(500_000, 18),
 						borrowCap: convertToUnit(200_000, 18),
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						leTokenReceiver: preconfiguredAddresses.bobamainnet.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					},
 					{
@@ -744,7 +653,7 @@ const globalConfig: NetworkConfig = {
 						initialSupply: convertToUnit(10_000, 6), // USDC has 6 decimals on testnet
 						supplyCap: convertToUnit(1_000_000, 6), // USDC has 6 decimals on testnet
 						borrowCap: convertToUnit(400_000, 6), // USDC has 6 decimals on testnet
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						leTokenReceiver: preconfiguredAddresses.bobamainnet.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					}
 				],
@@ -772,7 +681,7 @@ const globalConfig: NetworkConfig = {
 						initialSupply: convertToUnit(10_000, 18),
 						supplyCap: convertToUnit(500_000, 18),
 						borrowCap: convertToUnit(200_000, 18),
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						leTokenReceiver: preconfiguredAddresses.bobamainnet.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					},
 					{
@@ -790,7 +699,7 @@ const globalConfig: NetworkConfig = {
 						initialSupply: convertToUnit(10_000, 18),
 						supplyCap: convertToUnit(1_000_000, 18),
 						borrowCap: convertToUnit(400_000, 18),
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						leTokenReceiver: preconfiguredAddresses.bobamainnet.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					}
 				],
@@ -818,7 +727,7 @@ const globalConfig: NetworkConfig = {
 						initialSupply: convertToUnit(10_000, 18),
 						supplyCap: convertToUnit(500_000, 18),
 						borrowCap: convertToUnit(200_000, 18),
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						leTokenReceiver: preconfiguredAddresses.bobamainnet.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					},
 					{
@@ -836,53 +745,7 @@ const globalConfig: NetworkConfig = {
 						initialSupply: convertToUnit(10_000, 6), // USDC has 6 decimals on testnet
 						supplyCap: convertToUnit(1_000_000, 6), // USDC has 6 decimals on testnet
 						borrowCap: convertToUnit(400_000, 6), // USDC has 6 decimals on testnet
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
-						reduceReservesBlockDelta: "100",
-					}
-				],
-				rewards: [],
-			},
-			{
-				id: "BOBALELA",
-				name: "BOBA LELA",
-				closeFactor: convertToUnit("0.5", 18),
-				liquidationIncentive: convertToUnit("1.1", 18),
-				minLiquidatableCollateral: convertToUnit("100", 18),
-				letokens: [
-					{
-						name: "BOBA (BOBALELA)",
-						asset: "BOBA",
-						symbol: "leBOBA_BOBALELA",
-						rateModel: InterestRateModels.JumpRate.toString(),
-						baseRatePerYear: convertToUnit("0.02", 18),
-						multiplierPerYear: convertToUnit("0.1", 18),
-						jumpMultiplierPerYear: convertToUnit("3", 18),
-						kink_: convertToUnit("0.8", 18),
-						collateralFactor: convertToUnit("0.65", 18),
-						liquidationThreshold: convertToUnit("0.7", 18),
-						reserveFactor: convertToUnit("0.2", 18),
-						initialSupply: convertToUnit(10_000, 18),
-						supplyCap: convertToUnit(500_000, 18),
-						borrowCap: convertToUnit(200_000, 18),
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
-						reduceReservesBlockDelta: "100",
-					},
-					{
-						name: "LELA (BOBALELA)",
-						asset: "LELA",
-						symbol: "leLELA_BOBALELA",
-						rateModel: InterestRateModels.JumpRate.toString(),
-						baseRatePerYear: convertToUnit("0.02", 18),
-						multiplierPerYear: convertToUnit("0.05", 18),
-						jumpMultiplierPerYear: convertToUnit("2.5", 18),
-						kink_: convertToUnit("0.6", 18),
-						collateralFactor: convertToUnit("0.8", 18),
-						liquidationThreshold: convertToUnit("0.88", 18),
-						reserveFactor: convertToUnit("0.1", 18),
-						initialSupply: convertToUnit(10_000, 18), // USDC has 18 decimals on testnet
-						supplyCap: convertToUnit(1_000_000, 18), // USDC has 18 decimals on testnet
-						borrowCap: convertToUnit(400_000, 18), // USDC has 18 decimals on testnet
-						leTokenReceiver: preconfiguredAddresses.sepolia.VTreasury,
+						leTokenReceiver: preconfiguredAddresses.bobamainnet.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					}
 				],
@@ -892,7 +755,7 @@ const globalConfig: NetworkConfig = {
 		accessControlConfig: [
 			...poolRegistryPermissions()
 		],
-		preconfiguredAddresses: preconfiguredAddresses.sepolia,
+		preconfiguredAddresses: preconfiguredAddresses.bobamainnet,
 	},
 };
 

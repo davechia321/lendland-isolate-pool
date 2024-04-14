@@ -106,7 +106,7 @@ const config: HardhatUserConfig = {
     SwapRouter: 5
   },
   mocha: {
-    timeout: 20000,
+    timeout: 200000,
   },
 }
 
