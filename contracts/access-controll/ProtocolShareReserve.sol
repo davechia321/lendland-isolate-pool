@@ -5,13 +5,13 @@ import { SafeERC20Upgradeable, IERC20Upgradeable } from "@openzeppelin/contracts
 import { ReentrancyGuardUpgradeable } from "@openzeppelin/contracts-upgradeable/security/ReentrancyGuardUpgradeable.sol";
 
 import { AccessControlledV8 } from "../access-controll/AccessControlledV8.sol";
-import { MaxLoopsLimitHelper } from "./MaxLoopsLimitHelper.sol";
+import { MaxLoopsLimitHelper } from "../MaxLoopsLimitHelper.sol";
 import { ensureNonzeroAddress } from "./validators.sol";
 
 import { IProtocolShareReserve } from "./protocal-reserve-interfaces/IProtocolShareReserve.sol";
 import { IComptroller } from "./protocal-reserve-interfaces/IComptroller.sol";
-import { IPoolRegistry } from "./protocal-reserve-interfaces/IPoolRegistry.sol";
-import { ILeToken } from "./protocal-reserve-interfaces/ILeToken.sol";
+import { IPoolRegistry } from "./interfaces/IPoolRegistry.sol";
+import { ILeToken } from "./interfaces/ILeToken.sol";
 import { IIncomeDestination } from "./protocal-reserve-interfaces/IIncomeDestination.sol";
 
 error InvalidAddress();

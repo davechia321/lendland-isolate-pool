@@ -7,7 +7,7 @@ import { PausableUpgradeable } from "@openzeppelin/contracts-upgradeable/securit
 import { PrimeLiquidityProviderStorageV1 } from "./PrimeLiquidityProviderStorage.sol";
 import { AccessControlledV8 } from "../access-controll/AccessControlledV8.sol";
 import { IPrimeLiquidityProvider } from "./IPrimeLiquidityProvider.sol";
-import { MaxLoopsLimitHelper } from "./MaxLoopsLimitHelper.sol";
+import { MaxLoopsLimitHelper } from "../MaxLoopsLimitHelper.sol";
 import { TimeManagerV8 } from "./TimeManagerV8.sol";
 
 /**

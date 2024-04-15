@@ -6,7 +6,7 @@ import {PausableUpgradeable} from "@openzeppelin/contracts-upgradeable/security/
 
 import {ResilientOracleInterface} from "./interfaces/OracleInterface.sol";
 import {AccessControlledV8} from "../access-controll/AccessControlledV8.sol";
-import {MaxLoopsLimitHelper} from "./MaxLoopsLimitHelper.sol";
+import {MaxLoopsLimitHelper} from "../MaxLoopsLimitHelper.sol";
 import {TimeManagerV8} from "./TimeManagerV8.sol";
 
 import {IERC20MetadataUpgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/extensions/IERC20MetadataUpgradeable.sol";
