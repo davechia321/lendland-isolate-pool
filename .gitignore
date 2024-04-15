@@ -7,7 +7,6 @@ build
 cache
 artifacts
 typechain
-deployments
 
 .vscode
 package-lock.json
