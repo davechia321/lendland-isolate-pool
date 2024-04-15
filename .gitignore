@@ -9,4 +9,5 @@ artifacts
 typechain
 
 .vscode
+deployments
 package-lock.json
