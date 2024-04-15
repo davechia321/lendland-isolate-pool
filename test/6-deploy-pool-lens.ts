@@ -4,7 +4,6 @@ describe("deploy PoolLens", () => {
     before(async function () {
         this.deploy = deployments.deploy;
         this.deployer = (await getNamedAccounts()).deployer;
-        this.networkName = network.name === "hardhat" ? "bobamainnet" : network.name;
     });
 
     it("PoolLens deployment", async function () {

@@ -1,13 +1,12 @@
 import hre, { deployments, ethers, getNamedAccounts, network } from "hardhat";
 import { DeployResult } from "hardhat-deploy/types";
 import { globalConfig } from "../helpers/deploymentConfig";
-import { getUnregisteredPools } from "../helpers/deploymentUtils";
+import { getUnregisteredPools, toAddress } from "../helpers/deploymentUtils";
 
 describe("Deploy comptoller", () => {
     before(async function () {
         this.deploy = deployments.deploy;
         this.deployer = (await getNamedAccounts()).deployer;
-        this.networkName = network.name === "hardhat" ? "bobamainnet" : network.name;
     });
 
     it("comptoller beacon deployment", async function () {
@@ -30,23 +29,26 @@ describe("Deploy comptoller", () => {
         })
     })
     it("Deploying a proxy for Comptroller of the pool", async function () {
-        const { poolConfig } = globalConfig[this.networkName];
+        const { poolConfig, preconfiguredAddresses } = globalConfig[network.name];
         const comptrollerBeacon = await ethers.getContract("ComptrollerBeacon");
-        let accessControlManager = await ethers.getContract("AccessControlManager");
-        
+        const accessControlManagerAddress = await toAddress(
+            preconfiguredAddresses.AccessControlManager || "AccessControlManager",
+            hre,
+        );
+
         const unregisteredPools = await getUnregisteredPools(poolConfig, hre);
         for (const pool of unregisteredPools) {
             // Deploying a proxy for Comptroller
             console.log(`Deploying a proxy for Comptroller of the pool ${pool.name}`);
             const maxLoopsLimit = 100;
-            
+
             const Comptroller = await ethers.getContractFactory("Comptroller");
             await this.deploy(`Comptroller_${pool.id}`, {
                 from: this.deployer,
                 contract: "BeaconProxy",
                 args: [
                     comptrollerBeacon.address,
-                    Comptroller.interface.encodeFunctionData("initialize", [maxLoopsLimit, accessControlManager.address]),
+                    Comptroller.interface.encodeFunctionData("initialize", [maxLoopsLimit, accessControlManagerAddress]),
                 ],
                 log: true,
                 autoMine: true,

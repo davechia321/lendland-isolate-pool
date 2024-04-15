@@ -14,10 +14,9 @@ describe("Deploy leTokens", () => {
     before(async function () {
         this.deploy = deployments.deploy;
         this.deployer = (await getNamedAccounts()).deployer;
-        this.networkName = network.name === "hardhat" ? "bobamainnet" : network.name;
     });
 
-    it("comptoller beacon deployment", async function () {
+    it("RewardsDistributor implement deployment", async function () {
         await this.deploy("RewardsDistributorImpl", {
             contract: "RewardsDistributor",
             from: this.deployer,
@@ -27,11 +26,13 @@ describe("Deploy leTokens", () => {
         })
     })
 
-    it("Deploying markets", async function () {
-        const { tokensConfig, poolConfig, preconfiguredAddresses } = globalConfig[this.networkName];
-
+    it("Deploying RewardsDistributor", async function () {
+        const { tokensConfig, poolConfig, preconfiguredAddresses } = globalConfig[network.name];
+        const accessControlManagerAddress = await toAddress(
+            preconfiguredAddresses.AccessControlManager || "AccessControlManager",
+            hre,
+        );
         const maxLoopsLimit = 100;
-        let accessControlManager = await ethers.getContract("AccessControlManager");
 
         const pools = await getUnregisteredRewardsDistributors(poolConfig, hre);
         for (const pool of pools) {
@@ -54,7 +55,7 @@ describe("Deploy leTokens", () => {
                         proxyContract: "OpenZeppelinTransparentProxy",
                         execute: {
                             methodName: "initialize",
-                            args: [comptrollerProxy.address, rewardTokenAddress, maxLoopsLimit, accessControlManager.address],
+                            args: [comptrollerProxy.address, rewardTokenAddress, maxLoopsLimit, accessControlManagerAddress],
                         },
                         upgradeIndex: 0,
                     },

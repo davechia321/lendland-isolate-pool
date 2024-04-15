@@ -13,6 +13,7 @@ import "hardhat-gas-reporter";
 import "solidity-coverage";
 import "solidity-docgen";
 import "hardhat-contract-sizer";
+dotenv.config();
 
 const config: HardhatUserConfig = {
   gasReporter: {
@@ -106,7 +107,7 @@ const config: HardhatUserConfig = {
     SwapRouter: 5
   },
   mocha: {
-    timeout: 200000,
+    timeout: 2000000,
   },
 }
 

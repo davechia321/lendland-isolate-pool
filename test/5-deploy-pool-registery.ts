@@ -1,14 +1,19 @@
-import { deployments, ethers, getNamedAccounts, network } from "hardhat";
+import hre, { deployments, ethers, getNamedAccounts, network } from "hardhat";
+import { globalConfig } from "../helpers/deploymentConfig";
+import { toAddress } from "../helpers/deploymentUtils";
 
 describe("deploy PoolRegistry", () => {
     before(async function () {
         this.deploy = deployments.deploy;
         this.deployer = (await getNamedAccounts()).deployer;
-        this.networkName = network.name === "hardhat" ? "bobamainnet" : network.name;
     });
 
     it("PoolRegistry deployment", async function () {
-        let accessControlManager = await ethers.getContract("AccessControlManager");
+        const { preconfiguredAddresses } = globalConfig[hre.network.name];
+        const accessControlManagerAddress = await toAddress(
+            preconfiguredAddresses.AccessControlManager || "AccessControlManager",
+            hre,
+        );
         await this.deploy("PoolRegistry", {
             from: this.deployer,
             contract: "PoolRegistry",
@@ -17,7 +22,7 @@ describe("deploy PoolRegistry", () => {
                 proxyContract: "OpenZeppelinTransparentProxy",
                 execute: {
                     methodName: "initialize",
-                    args: [accessControlManager.address],
+                    args: [accessControlManagerAddress],
                 },
                 upgradeIndex: 0,
             },

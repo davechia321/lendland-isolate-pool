@@ -14,7 +14,6 @@ describe("Deploy leTokens", () => {
     before(async function () {
         this.deploy = deployments.deploy;
         this.deployer = (await getNamedAccounts()).deployer;
-        this.networkName = network.name === "hardhat" ? "bobamainnet" : network.name;
     });
 
     it("leToken beacon deployment", async function () {
@@ -36,10 +35,13 @@ describe("Deploy leTokens", () => {
     })
 
     it("Deploying markets", async function () {
-        const { tokensConfig, poolConfig, preconfiguredAddresses } = globalConfig[this.networkName];
+        const { tokensConfig, poolConfig, preconfiguredAddresses } = globalConfig[network.name];
+        const accessControlManagerAddress = await toAddress(
+            preconfiguredAddresses.AccessControlManager || "AccessControlManager",
+            hre,
+        );
 
         const leTokenBeacon = await ethers.getContract("LeTokenBeacon");
-        let accessControlManager = await ethers.getContract("AccessControlManager");
 
         const unregisteredPools = await getUnregisteredPools(poolConfig, hre);
         for (const pool of unregisteredPools) {
@@ -72,7 +74,7 @@ describe("Deploy leTokens", () => {
                             multiplierPerYear,
                             jumpMultiplierPerYear,
                             kink_,
-                            accessControlManager.address,
+                            accessControlManagerAddress,
                         ],
                         log: true,
                         autoMine: true,
@@ -110,7 +112,7 @@ describe("Deploy leTokens", () => {
                     symbol,
                     leTokenDecimals,
                     this.deployer, // admin
-                    accessControlManager.address,
+                    accessControlManagerAddress,
                     [AddressOne, treasuryAddress],
                     reserveFactor,
                 ]

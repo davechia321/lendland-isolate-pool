@@ -7,13 +7,14 @@ describe("deploy accessControlManager", () => {
         this.networkName = network.name === "hardhat" ? "bobamainnet" : network.name;
     });
 
-    it("AccessControlManager deployment", async function () {
-        await this.deploy("AccessControlManager", {
-            from: this.deployer,
-            contract: "AccessControlManager",
-            args: [],
-            log: true,
-            autoMine: true,
-        });
-    })
+    if (network.name === "hardhat")
+        it("AccessControlManager deployment", async function () {
+            await this.deploy("AccessControlManager", {
+                from: this.deployer,
+                contract: "AccessControlManager",
+                args: [],
+                log: true,
+                autoMine: true,
+            });
+        })
 })

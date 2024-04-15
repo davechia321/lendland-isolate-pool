@@ -58,17 +58,18 @@ const deployerPermissions = (): AccessControlEntry[] => {
 export const preconfiguredAddresses = {
 	hardhat: {
 		LeTreasury: "account:deployer",
-		AccessControlManager: "0xf37530A8a810Fcb501AA0Ecd0B0699388F0F2209",
 	},
 	bobamainnet: {
 		AccessControlManager: "0xf37530A8a810Fcb501AA0Ecd0B0699388F0F2209",
 		SwapRouter: "",
 		Shortfall: "0xf37530A8a810Fcb501AA0Ecd0B0699388F0F2209",
-		LeTreasury: "account:deployer"
+		LeTreasury: "account:deployer",
+		priceOracle:""
 	},
 	sepolia: {
-		AccessControlManager: "0xf37530A8a810Fcb501AA0Ecd0B0699388F0F2209",
-		LeTreasury: "account:deployer"
+		AccessControlManager: "0x659024D7099078397F3b533992C7D835a08F75de",
+		LeTreasury: "account:deployer",
+		priceOracle:"0xd5860e5667cb25AB2D15D7E74104CfCc7BD88f3f"
 	}
 };
 
@@ -308,27 +309,27 @@ const globalConfig: NetworkConfig = {
 				name: "BOBA",
 				symbol: "BOBA",
 				decimals: 18,
-				tokenAddress: "0xa18bF3994C0Cc6E3b63ac420308E5383f53120D7"
+				tokenAddress: "0xEF63f8d70885ce4a02388Af345Fb316A3AB1D776"
 			}, {
 				isMock: false,
 				name: "wrappedETH",
 				symbol: "WETH",
 				decimals: 18,
-				tokenAddress: "0xDeadDeAddeAddEAddeadDEaDDEAdDeaDDeAD0000"
+				tokenAddress: "0x7dB0bBC185E3351d18ED17a0A1d091616be62B31"
 			},
 			{
 				isMock: false,
 				name: "LELA",
 				symbol: "LELA",
 				decimals: 18,
-				tokenAddress: "0xA11c8D9DC9b66E209Ef60F0C8D969D3CD988782c"
+				tokenAddress: "0xB66e6881148ad44Caa89Bf1b761Fb76f7C6Ca826"
 			},
 			{
 				isMock: false,
 				name: "USDC",
 				symbol: "USDC",
 				decimals: 6,
-				tokenAddress: "0x66a2A913e447d6b4BF33EFbec43aAeF87890FBbc"
+				tokenAddress: "0x08D03951dC5DDF9bd72401B61a3e724964dBDE8F"
 			}
 		],
 		poolConfig: [
