@@ -6,12 +6,12 @@ import {EXP_SCALE, MANTISSA_ONE} from "./lib/constants.sol";
 import {IAccessControlManagerV8} from "./access-controll/IAccessControlManagerV8.sol";
 
 /**
- * @title Logic for Compound's JumpRateModel Contract V2.
+ * @title Logic for Compound's KinkedRateModel Contract V2.
  * @author Compound (modified by Dharma Labs, Arr00 and LendLand)
  * @notice An interest rate model with a steep increase after a certain utilization threshold called **kink** is reached.
  * The parameters of this interest rate model can be adjusted by the owner. Version 2 modifies Version 1 by enabling updateable parameters.
  */
-abstract contract BaseJumpRateModelV2 is InterestRateModel {
+abstract contract BaseKinkedRateModelV2 is InterestRateModel {
     /**
      * @notice The approximate number of blocks per year that is assumed by the interest rate model
      */
@@ -82,7 +82,7 @@ abstract contract BaseJumpRateModelV2 is InterestRateModel {
         accessControlManager = accessControlManager_;
         blocksPerYear = blocksPerYear_;
 
-        _updateJumpRateModel(
+        _updateKinkedRateModel(
             baseRatePerYear,
             multiplierPerYear,
             jumpMultiplierPerYear,
@@ -99,14 +99,14 @@ abstract contract BaseJumpRateModelV2 is InterestRateModel {
      * @custom:error Unauthorized if the sender is not allowed to call this function
      * @custom:access Controlled by AccessControlManager
      */
-    function updateJumpRateModel(
+    function updateKinkedRateModel(
         uint256 baseRatePerYear,
         uint256 multiplierPerYear,
         uint256 jumpMultiplierPerYear,
         uint256 kink_
     ) external virtual {
         string
-            memory signature = "updateJumpRateModel(uint256,uint256,uint256,uint256)";
+            memory signature = "updateKinkedRateModel(uint256,uint256,uint256,uint256)";
         bool isAllowedToCall = accessControlManager.isAllowedToCall(
             msg.sender,
             signature
@@ -116,7 +116,7 @@ abstract contract BaseJumpRateModelV2 is InterestRateModel {
             revert Unauthorized(msg.sender, address(this), signature);
         }
 
-        _updateJumpRateModel(
+        _updateKinkedRateModel(
             baseRatePerYear,
             multiplierPerYear,
             jumpMultiplierPerYear,
@@ -184,7 +184,7 @@ abstract contract BaseJumpRateModelV2 is InterestRateModel {
      * @param jumpMultiplierPerYear The multiplierPerBlock after hitting a specified utilization point
      * @param kink_ The utilization point at which the jump multiplier is applied
      */
-    function _updateJumpRateModel(
+    function _updateKinkedRateModel(
         uint256 baseRatePerYear,
         uint256 multiplierPerYear,
         uint256 jumpMultiplierPerYear,

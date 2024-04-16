@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma solidity 0.8.13;
 
-import { BaseJumpRateModelV2 } from "./BaseJumpRateModelV2.sol";
+import { BaseKinkedRateModelV2 } from "./BaseKinkedRateModelV2.sol";
 import {IAccessControlManagerV8} from "./access-controll/IAccessControlManagerV8.sol";
 
 /**
- * @title Compound's JumpRateModel Contract V2 for V2 leTokens
+ * @title Compound's KinkedRateModel Contract V2 for V2 leTokens
  * @author Arr00
  * @notice Supports only for V2 leTokens
  */
-contract JumpRateModelV2 is BaseJumpRateModelV2 {
+contract KinkedRateModelV2 is BaseKinkedRateModelV2 {
     constructor(
         uint256 blocksPerYear_,
         uint256 baseRatePerYear,
@@ -18,7 +18,7 @@ contract JumpRateModelV2 is BaseJumpRateModelV2 {
         uint256 kink_,
         IAccessControlManagerV8 accessControlManager_
     )
-        BaseJumpRateModelV2(
+        BaseKinkedRateModelV2(
             blocksPerYear_,
             baseRatePerYear,
             multiplierPerYear,

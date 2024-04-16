@@ -61,12 +61,12 @@ const func: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
       let rateModelAddress: string;
       if (rateModel === InterestRateModels.JumpRate.toString()) {
         const [b, m, j, k] = [baseRatePerYear, multiplierPerYear, jumpMultiplierPerYear, kink_].map(mantissaToBps);
-        const rateModelName = `JumpRateModelV2_base${b}bps_slope${m}bps_jump${j}bps_kink${k}bps`;
+        const rateModelName = `KinkedRateModelV2_base${b}bps_slope${m}bps_jump${j}bps_kink${k}bps`;
         console.log(`Deploying interest rate model ${rateModelName}`);
 
         const result: DeployResult = await deploy(rateModelName, {
           from: deployer,
-          contract: "JumpRateModelV2",
+          contract: "KinkedRateModelV2",
           args: [
             BLOCKS_PER_YEAR,
             baseRatePerYear,
@@ -87,7 +87,7 @@ const func: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
 
         const result: DeployResult = await deploy(rateModelName, {
           from: deployer,
-          contract: "WhitePaperInterestRateModel",
+          contract: "LinearInterestRateModel",
           args: [BLOCKS_PER_YEAR, baseRatePerYear, multiplierPerYear],
           log: true,
           autoMine: true,

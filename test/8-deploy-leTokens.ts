@@ -62,12 +62,12 @@ describe("Deploy leTokens", () => {
                 let rateModelAddress: string;
                 if (rateModel === InterestRateModels.JumpRate.toString()) {
                     const [b, m, j, k] = [baseRatePerYear, multiplierPerYear, jumpMultiplierPerYear, kink_].map(mantissaToBps);
-                    const rateModelName = `JumpRateModelV2_base${b}bps_slope${m}bps_jump${j}bps_kink${k}bps`;
+                    const rateModelName = `KinkedRateModelV2_base${b}bps_slope${m}bps_jump${j}bps_kink${k}bps`;
                     console.log(`Deploying interest rate model ${rateModelName}`);
 
                     const result: DeployResult = await this.deploy(rateModelName, {
                         from: this.deployer,
-                        contract: "JumpRateModelV2",
+                        contract: "KinkedRateModelV2",
                         args: [
                             BLOCKS_PER_YEAR,
                             baseRatePerYear,
@@ -88,7 +88,7 @@ describe("Deploy leTokens", () => {
 
                     const result: DeployResult = await this.deploy(rateModelName, {
                         from: this.deployer,
-                        contract: "WhitePaperInterestRateModel",
+                        contract: "LinearInterestRateModel",
                         args: [BLOCKS_PER_YEAR, baseRatePerYear, multiplierPerYear],
                         log: true,
                         autoMine: true,
