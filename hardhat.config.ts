@@ -79,7 +79,7 @@ const config: HardhatUserConfig = {
       live: false,
     },
     bobamainnet: {
-      url: "https://replica.boba.network",
+      url: "https://mainnet.boba.network",
       chainId: 288,
       live: true,
       accounts: process.env.DEPLOYER_PRIVATE_KEY ? [`0x${process.env.DEPLOYER_PRIVATE_KEY}`] : [],

@@ -61,7 +61,7 @@ contract LELA is Tokenlock {
     uint8 public constant decimals = 18;
 
     /// @notice Total number of tokens in circulation
-    uint public constant totalSupply = 30000000e18; // 30 million LELA
+    uint public constant totalSupply = 10_000_000_000e18; // 10 billion LELA
 
     /// @notice Allowance amounts on behalf of others
     mapping (address => mapping (address => uint96)) internal allowances;

@@ -60,11 +60,11 @@ export const preconfiguredAddresses = {
 		LeTreasury: "account:deployer",
 	},
 	bobamainnet: {
-		AccessControlManager: "0xf37530A8a810Fcb501AA0Ecd0B0699388F0F2209",
+		AccessControlManager: "0x5DE2f6501fB48F4838832233Aea564c8fa940d03",
 		SwapRouter: "",
 		Shortfall: "0xf37530A8a810Fcb501AA0Ecd0B0699388F0F2209",
 		LeTreasury: "account:deployer",
-		priceOracle:""
+		priceOracle:"0x4d9F3111cD9b69b98777e7d252DC4A167AA20317"
 	},
 	sepolia: {
 		AccessControlManager: "0x659024D7099078397F3b533992C7D835a08F75de",
@@ -94,7 +94,7 @@ const globalConfig: NetworkConfig = {
 				name: "LELA",
 				symbol: "LELA",
 				decimals: 18,
-				tokenAddress: "0xA11c8D9DC9b66E209Ef60F0C8D969D3CD988782c"
+				tokenAddress: "0x49C78230C6b56D8268259fe8F8D02D0aC045952e"
 			},
 			{
 				isMock: true,
@@ -550,7 +550,7 @@ const globalConfig: NetworkConfig = {
 				name: "LELA",
 				symbol: "LELA",
 				decimals: 18,
-				tokenAddress: "0xA11c8D9DC9b66E209Ef60F0C8D969D3CD988782c"
+				tokenAddress: "0x49C78230C6b56D8268259fe8F8D02D0aC045952e"
 			},
 			{
 				isMock: false,
@@ -580,9 +580,9 @@ const globalConfig: NetworkConfig = {
 						collateralFactor: convertToUnit("0.65", 18),
 						liquidationThreshold: convertToUnit("0.7", 18),
 						reserveFactor: convertToUnit("0.2", 18),
-						initialSupply: convertToUnit(10_000, 18),
-						supplyCap: convertToUnit(500_000, 18),
-						borrowCap: convertToUnit(200_000, 18),
+						initialSupply: convertToUnit(10, 18),
+						supplyCap: convertToUnit(5000_000, 18),
+						borrowCap: convertToUnit(2000_000, 18),
 						leTokenReceiver: preconfiguredAddresses.bobamainnet.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					},
@@ -598,9 +598,9 @@ const globalConfig: NetworkConfig = {
 						collateralFactor: convertToUnit("0.8", 18),
 						liquidationThreshold: convertToUnit("0.88", 18),
 						reserveFactor: convertToUnit("0.1", 18),
-						initialSupply: convertToUnit(10_000, 18), // USDC has 18 decimals on testnet
-						supplyCap: convertToUnit(1_000_000, 18), // USDC has 18 decimals on testnet
-						borrowCap: convertToUnit(400_000, 18), // USDC has 18 decimals on testnet
+						initialSupply: convertToUnit(10, 18),
+						supplyCap: convertToUnit(1_000_000, 18),
+						borrowCap: convertToUnit(400_000, 18),
 						leTokenReceiver: preconfiguredAddresses.bobamainnet.LeTreasury,
 						reduceReservesBlockDelta: "100",
 					}
@@ -633,7 +633,7 @@ const globalConfig: NetworkConfig = {
 						collateralFactor: convertToUnit("0.65", 18),
 						liquidationThreshold: convertToUnit("0.7", 18),
 						reserveFactor: convertToUnit("0.2", 18),
-						initialSupply: convertToUnit(10_000, 18),
+						initialSupply: convertToUnit(1, 15),
 						supplyCap: convertToUnit(500_000, 18),
 						borrowCap: convertToUnit(200_000, 18),
 						leTokenReceiver: preconfiguredAddresses.bobamainnet.LeTreasury,
@@ -651,7 +651,7 @@ const globalConfig: NetworkConfig = {
 						collateralFactor: convertToUnit("0.8", 18),
 						liquidationThreshold: convertToUnit("0.88", 18),
 						reserveFactor: convertToUnit("0.1", 18),
-						initialSupply: convertToUnit(10_000, 6), // USDC has 6 decimals on testnet
+						initialSupply: convertToUnit(5, 6), // USDC has 6 decimals on testnet
 						supplyCap: convertToUnit(1_000_000, 6), // USDC has 6 decimals on testnet
 						borrowCap: convertToUnit(400_000, 6), // USDC has 6 decimals on testnet
 						leTokenReceiver: preconfiguredAddresses.bobamainnet.LeTreasury,
@@ -679,7 +679,7 @@ const globalConfig: NetworkConfig = {
 						collateralFactor: convertToUnit("0.65", 18),
 						liquidationThreshold: convertToUnit("0.7", 18),
 						reserveFactor: convertToUnit("0.2", 18),
-						initialSupply: convertToUnit(10_000, 18),
+						initialSupply: convertToUnit(1, 15),
 						supplyCap: convertToUnit(500_000, 18),
 						borrowCap: convertToUnit(200_000, 18),
 						leTokenReceiver: preconfiguredAddresses.bobamainnet.LeTreasury,
@@ -697,7 +697,7 @@ const globalConfig: NetworkConfig = {
 						collateralFactor: convertToUnit("0.8", 18),
 						liquidationThreshold: convertToUnit("0.88", 18),
 						reserveFactor: convertToUnit("0.1", 18),
-						initialSupply: convertToUnit(10_000, 18),
+						initialSupply: convertToUnit(10, 18),
 						supplyCap: convertToUnit(1_000_000, 18),
 						borrowCap: convertToUnit(400_000, 18),
 						leTokenReceiver: preconfiguredAddresses.bobamainnet.LeTreasury,
@@ -725,7 +725,7 @@ const globalConfig: NetworkConfig = {
 						collateralFactor: convertToUnit("0.65", 18),
 						liquidationThreshold: convertToUnit("0.7", 18),
 						reserveFactor: convertToUnit("0.2", 18),
-						initialSupply: convertToUnit(10_000, 18),
+						initialSupply: convertToUnit(10, 18),
 						supplyCap: convertToUnit(500_000, 18),
 						borrowCap: convertToUnit(200_000, 18),
 						leTokenReceiver: preconfiguredAddresses.bobamainnet.LeTreasury,
@@ -743,7 +743,7 @@ const globalConfig: NetworkConfig = {
 						collateralFactor: convertToUnit("0.8", 18),
 						liquidationThreshold: convertToUnit("0.88", 18),
 						reserveFactor: convertToUnit("0.1", 18),
-						initialSupply: convertToUnit(10_000, 6), // USDC has 6 decimals on testnet
+						initialSupply: convertToUnit(5, 6), // USDC has 6 decimals on testnet
 						supplyCap: convertToUnit(1_000_000, 6), // USDC has 6 decimals on testnet
 						borrowCap: convertToUnit(400_000, 6), // USDC has 6 decimals on testnet
 						leTokenReceiver: preconfiguredAddresses.bobamainnet.LeTreasury,

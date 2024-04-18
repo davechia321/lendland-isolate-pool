@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: BSD-3-Clause
 pragma solidity 0.8.13;
 
-import { SafeERC20Upgradeable, IERC20Upgradeable } from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
-import { ReentrancyGuardUpgradeable } from "@openzeppelin/contracts-upgradeable/security/ReentrancyGuardUpgradeable.sol";
+import {SafeERC20Upgradeable, IERC20Upgradeable} from "@openzeppelin/contracts-upgradeable/token/ERC20/utils/SafeERC20Upgradeable.sol";
+import {ReentrancyGuardUpgradeable} from "@openzeppelin/contracts-upgradeable/security/ReentrancyGuardUpgradeable.sol";
 
-import { AccessControlledV8 } from "../access-controll/AccessControlledV8.sol";
-import { MaxLoopsLimitHelper } from "../MaxLoopsLimitHelper.sol";
-import { ensureNonzeroAddress } from "./validators.sol";
+import {AccessControlledV8} from "../access-controll/AccessControlledV8.sol";
+import {MaxLoopsLimitHelper} from "../MaxLoopsLimitHelper.sol";
+import {ensureNonzeroAddress} from "./validators.sol";
 
-import { IProtocolShareReserve } from "./protocal-reserve-interfaces/IProtocolShareReserve.sol";
-import { IComptroller } from "./protocal-reserve-interfaces/IComptroller.sol";
-import { IPoolRegistry } from "./interfaces/IPoolRegistry.sol";
-import { ILeToken } from "./interfaces/ILeToken.sol";
-import { IIncomeDestination } from "./protocal-reserve-interfaces/IIncomeDestination.sol";
+import {IProtocolShareReserve} from "./protocal-reserve-interfaces/IProtocolShareReserve.sol";
+import {IComptroller} from "./protocal-reserve-interfaces/IComptroller.sol";
+import {IPoolRegistry} from "./interfaces/IPoolRegistry.sol";
+import {ILeToken} from "./interfaces/ILeToken.sol";
+import {IIncomeDestination} from "./protocal-reserve-interfaces/IIncomeDestination.sol";
 
 error InvalidAddress();
 error UnsupportedAsset();
@@ -42,25 +42,14 @@ contract ProtocolShareReserve is
         address destination;
     }
 
-    /// @notice address of core pool comptroller contract
-    /// @custom:oz-upgrades-unsafe-allow state-variable-immutable
-    address public immutable CORE_POOL_COMPTROLLER;
-
-    /// @notice address of WBNB contract
-    /// @custom:oz-upgrades-unsafe-allow state-variable-immutable
-    address public immutable WBNB;
-
-    /// @notice address of vBNB contract
-    /// @custom:oz-upgrades-unsafe-allow state-variable-immutable
-    address public immutable vBNB;
-
     /// @notice address of pool registry contract
     address public poolRegistry;
 
     uint16 public constant MAX_PERCENT = 1e4;
 
     /// @notice comptroller => asset => schema => balance
-    mapping(address => mapping(address => mapping(Schema => uint256))) public assetsReserves;
+    mapping(address => mapping(address => mapping(Schema => uint256)))
+        public assetsReserves;
 
     /// @notice asset => balance
     mapping(address => uint256) public totalAssetReserve;
@@ -69,7 +58,10 @@ contract ProtocolShareReserve is
     DistributionConfig[] public distributionTargets;
 
     /// @notice Emitted when pool registry address is updated
-    event PoolRegistryUpdated(address indexed oldPoolRegistry, address indexed newPoolRegistry);
+    event PoolRegistryUpdated(
+        address indexed oldPoolRegistry,
+        address indexed newPoolRegistry
+    );
 
     /// @notice Event emitted after updating of the assets reserves.
     event AssetsReservesUpdated(
@@ -107,31 +99,24 @@ contract ProtocolShareReserve is
     );
 
     /// @notice Event emitted when distribution configuration is added
-    event DistributionConfigAdded(address indexed destination, uint16 percentage, Schema schema);
+    event DistributionConfigAdded(
+        address indexed destination,
+        uint16 percentage,
+        Schema schema
+    );
 
     /// @notice Event emitted when distribution configuration is removed
-    event DistributionConfigRemoved(address indexed destination, uint16 percentage, Schema schema);
+    event DistributionConfigRemoved(
+        address indexed destination,
+        uint16 percentage,
+        Schema schema
+    );
 
     /**
      * @dev Constructor to initialize the immutable variables
-     * @param _corePoolComptroller The address of core pool comptroller
-     * @param _wbnb The address of WBNB
-     * @param _vbnb The address of vBNB
      */
     /// @custom:oz-upgrades-unsafe-allow constructor
-    constructor(
-        address _corePoolComptroller,
-        address _wbnb,
-        address _vbnb
-    ) {
-        ensureNonzeroAddress(_corePoolComptroller);
-        ensureNonzeroAddress(_wbnb);
-        ensureNonzeroAddress(_vbnb);
-
-        CORE_POOL_COMPTROLLER = _corePoolComptroller;
-        WBNB = _wbnb;
-        vBNB = _vbnb;
-
+    constructor() {
         // Note that the contract is upgradeable. Use initialize() or reinitializers
         // to set the state variables.
         _disableInitializers();
@@ -142,7 +127,10 @@ contract ProtocolShareReserve is
      * @param _accessControlManager The address of ACM contract
      * @param _loopsLimit Limit for the loops in the contract to avoid DOS
      */
-    function initialize(address _accessControlManager, uint256 _loopsLimit) external initializer {
+    function initialize(
+        address _accessControlManager,
+        uint256 _loopsLimit
+    ) external initializer {
         __AccessControlled_init(_accessControlManager);
         __ReentrancyGuard_init();
         _setMaxLoopsLimit(_loopsLimit);
@@ -163,8 +151,12 @@ contract ProtocolShareReserve is
      * @dev Add or update destination targets based on destination address
      * @param configs configurations of the destinations.
      */
-    function addOrUpdateDistributionConfigs(DistributionConfig[] calldata configs) external nonReentrant {
-        _checkAccessAllowed("addOrUpdateDistributionConfigs(DistributionConfig[])");
+    function addOrUpdateDistributionConfigs(
+        DistributionConfig[] calldata configs
+    ) external nonReentrant {
+        _checkAccessAllowed(
+            "addOrUpdateDistributionConfigs(DistributionConfig[])"
+        );
 
         for (uint256 i = 0; i < configs.length; ) {
             DistributionConfig memory _config = configs[i];
@@ -175,7 +167,10 @@ contract ProtocolShareReserve is
             for (uint256 j = 0; j < distributionTargetsLength; ) {
                 DistributionConfig storage config = distributionTargets[j];
 
-                if (_config.schema == config.schema && config.destination == _config.destination) {
+                if (
+                    _config.schema == config.schema &&
+                    config.destination == _config.destination
+                ) {
                     emit DistributionConfigUpdated(
                         _config.destination,
                         config.percentage,
@@ -194,7 +189,11 @@ contract ProtocolShareReserve is
 
             if (!updated) {
                 distributionTargets.push(_config);
-                emit DistributionConfigAdded(_config.destination, _config.percentage, _config.schema);
+                emit DistributionConfigAdded(
+                    _config.destination,
+                    _config.percentage,
+                    _config.schema
+                );
             }
 
             unchecked {
@@ -211,7 +210,10 @@ contract ProtocolShareReserve is
      * @param schema schema of the configuration
      * @param destination destination address of the configuration
      */
-    function removeDistributionConfig(Schema schema, address destination) external {
+    function removeDistributionConfig(
+        Schema schema,
+        address destination
+    ) external {
         _checkAccessAllowed("removeDistributionConfig(Schema,address)");
 
         uint256 distributionIndex;
@@ -219,7 +221,11 @@ contract ProtocolShareReserve is
         for (uint256 i = 0; i < distributionTargets.length; ) {
             DistributionConfig storage config = distributionTargets[i];
 
-            if (schema == config.schema && destination == config.destination && config.percentage == 0) {
+            if (
+                schema == config.schema &&
+                destination == config.destination &&
+                config.percentage == 0
+            ) {
                 found = true;
                 distributionIndex = i;
                 break;
@@ -237,7 +243,9 @@ contract ProtocolShareReserve is
                 distributionTargets[distributionIndex].schema
             );
 
-            distributionTargets[distributionIndex] = distributionTargets[distributionTargets.length - 1];
+            distributionTargets[distributionIndex] = distributionTargets[
+                distributionTargets.length - 1
+            ];
             distributionTargets.pop();
         }
 
@@ -249,7 +257,10 @@ contract ProtocolShareReserve is
      * @param comptroller the comptroller address of the pool
      * @param assets assets to be released to distribution targets
      */
-    function releaseFunds(address comptroller, address[] calldata assets) external nonReentrant {
+    function releaseFunds(
+        address comptroller,
+        address[] calldata assets
+    ) external nonReentrant {
         for (uint256 i = 0; i < assets.length; ) {
             _releaseFund(comptroller, assets[i]);
 
@@ -275,7 +286,9 @@ contract ProtocolShareReserve is
         uint256 distributionTargetsLength = distributionTargets.length;
         for (uint256 i = 0; i < distributionTargetsLength; ) {
             DistributionConfig storage _config = distributionTargets[i];
-            if (_config.schema == schema && _config.destination == destination) {
+            if (
+                _config.schema == schema && _config.destination == destination
+            ) {
                 uint256 total = assetsReserves[comptroller][asset][schema];
                 return (total * _config.percentage) / MAX_PERCENT;
             }
@@ -299,7 +312,10 @@ contract ProtocolShareReserve is
      * @param schema the schema of the distribution target
      * @return percentage percentage distribution
      */
-    function getPercentageDistribution(address destination, Schema schema) external view returns (uint256) {
+    function getPercentageDistribution(
+        address destination,
+        Schema schema
+    ) external view returns (uint256) {
         uint256 distributionTargetsLength = distributionTargets.length;
         for (uint256 i = 0; i < distributionTargetsLength; ) {
             DistributionConfig memory config = distributionTargets[i];
@@ -329,12 +345,17 @@ contract ProtocolShareReserve is
         ensureNonzeroAddress(asset);
 
         if (
-            comptroller != CORE_POOL_COMPTROLLER &&
-            IPoolRegistry(poolRegistry).getLeTokenForAsset(comptroller, asset) == address(0)
+            IPoolRegistry(poolRegistry).getLeTokenForAsset(
+                comptroller,
+                asset
+            ) ==
+            address(0)
         ) revert InvalidAddress();
 
         Schema schema = _getSchema(incomeType);
-        uint256 currentBalance = IERC20Upgradeable(asset).balanceOf(address(this));
+        uint256 currentBalance = IERC20Upgradeable(asset).balanceOf(
+            address(this)
+        );
         uint256 assetReserve = totalAssetReserve[asset];
 
         if (currentBalance > assetReserve) {
@@ -345,7 +366,13 @@ contract ProtocolShareReserve is
 
             assetsReserves[comptroller][asset][schema] += balanceDifference;
             totalAssetReserve[asset] += balanceDifference;
-            emit AssetsReservesUpdated(comptroller, asset, balanceDifference, incomeType, schema);
+            emit AssetsReservesUpdated(
+                comptroller,
+                asset,
+                balanceDifference,
+                incomeType,
+                schema
+            );
         }
     }
 
@@ -359,7 +386,9 @@ contract ProtocolShareReserve is
         uint256[] memory schemaBalances = new uint256[](totalSchemas);
         uint256 totalBalance;
         for (uint256 schemaValue; schemaValue < totalSchemas; ) {
-            schemaBalances[schemaValue] = assetsReserves[comptroller][asset][Schema(schemaValue)];
+            schemaBalances[schemaValue] = assetsReserves[comptroller][asset][
+                Schema(schemaValue)
+            ];
             totalBalance += schemaBalances[schemaValue];
 
             unchecked {
@@ -375,14 +404,27 @@ contract ProtocolShareReserve is
         for (uint256 i = 0; i < distributionTargets.length; ) {
             DistributionConfig memory _config = distributionTargets[i];
 
-            uint256 transferAmount = (schemaBalances[uint256(_config.schema)] * _config.percentage) / MAX_PERCENT;
+            uint256 transferAmount = (schemaBalances[uint256(_config.schema)] *
+                _config.percentage) / MAX_PERCENT;
             totalTransferAmounts[uint256(_config.schema)] += transferAmount;
 
             if (transferAmount != 0) {
-                IERC20Upgradeable(asset).safeTransfer(_config.destination, transferAmount);
-                IIncomeDestination(_config.destination).updateAssetsState(comptroller, asset);
+                IERC20Upgradeable(asset).safeTransfer(
+                    _config.destination,
+                    transferAmount
+                );
+                IIncomeDestination(_config.destination).updateAssetsState(
+                    comptroller,
+                    asset
+                );
 
-                emit AssetReleased(_config.destination, asset, _config.schema, _config.percentage, transferAmount);
+                emit AssetReleased(
+                    _config.destination,
+                    asset,
+                    _config.schema,
+                    _config.percentage,
+                    transferAmount
+                );
             }
 
             unchecked {
@@ -392,9 +434,15 @@ contract ProtocolShareReserve is
 
         uint256[] memory newSchemaBalances = new uint256[](totalSchemas);
         for (uint256 schemaValue = 0; schemaValue < totalSchemas; ) {
-            newSchemaBalances[schemaValue] = schemaBalances[schemaValue] - totalTransferAmounts[schemaValue];
-            assetsReserves[comptroller][asset][Schema(schemaValue)] = newSchemaBalances[schemaValue];
-            totalAssetReserve[asset] = totalAssetReserve[asset] - totalTransferAmounts[schemaValue];
+            newSchemaBalances[schemaValue] =
+                schemaBalances[schemaValue] -
+                totalTransferAmounts[schemaValue];
+            assetsReserves[comptroller][asset][
+                Schema(schemaValue)
+            ] = newSchemaBalances[schemaValue];
+            totalAssetReserve[asset] =
+                totalAssetReserve[asset] -
+                totalTransferAmounts[schemaValue];
 
             emit ReservesUpdated(
                 comptroller,
@@ -415,7 +463,9 @@ contract ProtocolShareReserve is
      * @param incomeType type of income
      * @return schema schema for distribution
      */
-    function _getSchema(IncomeType incomeType) internal view returns (Schema schema) {
+    function _getSchema(
+        IncomeType incomeType
+    ) internal view returns (Schema schema) {
         schema = Schema.ADDITIONAL_REVENUE;
 
         if (incomeType == IncomeType.SPREAD) {
@@ -440,8 +490,10 @@ contract ProtocolShareReserve is
             }
         }
         for (uint256 schemaValue = 0; schemaValue < totalSchemas; ) {
-            if (totalPercentages[schemaValue] != MAX_PERCENT && totalPercentages[schemaValue] != 0)
-                revert InvalidTotalPercentage();
+            if (
+                totalPercentages[schemaValue] != MAX_PERCENT &&
+                totalPercentages[schemaValue] != 0
+            ) revert InvalidTotalPercentage();
 
             unchecked {
                 ++schemaValue;
@@ -455,10 +507,6 @@ contract ProtocolShareReserve is
      * @return asset address of asset
      */
     function _getUnderlying(address leToken) internal view returns (address) {
-        if (leToken == vBNB) {
-            return WBNB;
-        } else {
-            return ILeToken(leToken).underlying();
-        }
+        return ILeToken(leToken).underlying();
     }
 }

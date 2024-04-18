@@ -18,7 +18,7 @@
     "./deploy",
     "./helpers",
     "./@types"
-, "todo/013-vip-based-config.ts", "todo/014-riskfund-protocolshare.ts", "todo/015-transfer-funds-ownership.ts", "deploy-old/001-deploy-mock-tokens.ts", "deploy-old/005-access-control.ts", "deploy-old/006-deploy-pool-registry.ts", "deploy-old/007-deploy-pool-lens.ts", "deploy-old/008-deploy-comptrollers.ts", "deploy-old/009-deploy-vtokens.ts", "deploy-old/010-deploy-reward-distributors.ts", "deploy-old/011-initial-liquidity.ts", "deploy-old/012-transfer-pools-ownership.ts", "deploy-old/016-deploy-beacon-implementations.ts", "deploy-old/017-update-pool-registry.ts", "deploy-old/018-native-token-gateway.ts"  ],
+  ],
   "files": [
     "./hardhat.config.ts"
   ]
