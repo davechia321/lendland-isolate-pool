@@ -5,9 +5,9 @@ describe("Oracle deployment", () => {
     before(async function () {
         this.deploy = deployments.deploy;
         this.deployer = (await getNamedAccounts()).deployer;
-        this.networkName = network.name === "hardhat" ? "bobamainnet" : network.name;
+        this.networkName = network.name == "hardhat" || network.name == "bobamainnet_test" ? "bobamainnet" : network.name;
     });
-    if (network.name === "hardhat") {
+    if (network.name == "hardhat" || network.name == "bobamainnet_test") {
         it("deploy mock oracle", async function () {
             await this.deploy(`mockPriceOracle`, {
                 from: this.deployer,

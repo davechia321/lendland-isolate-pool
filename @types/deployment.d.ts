@@ -1,13 +1,17 @@
+interface NetworkAddress {
+	[key: string]: string;
+}
+
 interface PreconfiguredAddresses {
-	[contract: string]: string
+	[key: string]: NetworkAddress;
 }
 
 interface DeploymentConfig {
-	tokensConfig: TokenConfig[]
-	poolConfig: PoolConfig[]
-	accessControlConfig: AccessControlEntry[]
-	preconfiguredAddresses: PreconfiguredAddresses
-}
+	tokensConfig: TokenConfig[];
+	poolConfig: PoolConfig[];
+	accessControlConfig: AccessControlEntry[];
+	preconfiguredAddresses: NetworkAddress;
+};
 
 interface TokenConfig {
 	isMock: boolean
@@ -24,7 +28,7 @@ interface PoolConfig {
 	closeFactor: string
 	liquidationIncentive: string
 	minLiquidatableCollateral: string
-	letokens: LeTokenConfig[]
+	leTokens: LeTokenConfig[]
 	rewards?: RewardConfig[]
 }
 

@@ -103,7 +103,7 @@ describe("register comptollers and markets to pool registry", () => {
         const unregisteredPools = await getUnregisteredPools(poolConfig, hre);
         for (const pool of unregisteredPools) {
             // Deploy Markets
-            for (const letoken of pool.letokens) {
+            for (const letoken of pool.leTokens) {
                 const { asset } = letoken;
 
                 const token = getTokenConfig(asset, tokensConfig);

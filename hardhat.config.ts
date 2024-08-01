@@ -96,6 +96,19 @@ const config: HardhatUserConfig = {
       live: true,
       accounts: process.env.DEPLOYER_PRIVATE_KEY ? [`0x${process.env.DEPLOYER_PRIVATE_KEY}`] : [],
     },
+    boba_sepolia: {
+      url: "https://sepolia.boba.network",
+      chainId: 28882,
+      live: true,
+      accounts: process.env.DEPLOYER_PRIVATE_KEY ? [`0x${process.env.DEPLOYER_PRIVATE_KEY}`] : [],
+    },
+    bobamainnet_test: {
+      url: "https://virtual.boba-ethereum.rpc.tenderly.co/9eba8453-8c9a-42d1-a859-0ee2e30ed7a1", // "http://127.0.0.1:8545/"
+      chainId: 288,
+      saveDeployments: false,
+      live: true,
+      accounts: process.env.DEPLOYER_PRIVATE_KEY ? [`0x${process.env.DEPLOYER_PRIVATE_KEY}`] : [],
+    },
   },
   // Hardhat deploy
   namedAccounts: {

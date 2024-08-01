@@ -17,7 +17,7 @@ const sumAmounts = async (tokens: { symbol: string; amount: BigNumber }[]) => {
 const faucetTokens = async (deploymentConfig: DeploymentConfig, hre: HardhatRuntimeEnvironment) => {
   const { poolConfig, tokensConfig } = deploymentConfig;
   const unregisteredLeTokens = await getUnregisteredLeTokens(poolConfig, hre);
-  const leTokenConfigs = unregisteredLeTokens.map((p: PoolConfig) => p.letokens).flat();
+  const leTokenConfigs = unregisteredLeTokens.map((p: PoolConfig) => p.leTokens).flat();
   const assetsToFaucet = leTokenConfigs
     .map((v: { asset: string }) => getTokenConfig(v.asset, tokensConfig))
     .filter((token: TokenConfig) => token.isMock || token.faucetInitialLiquidity)
@@ -46,7 +46,7 @@ const sendInitialLiquidityToTreasury = async (deploymentConfig: DeploymentConfig
 
   const { poolConfig, tokensConfig, preconfiguredAddresses } = deploymentConfig;
   const unregisteredLeTokens = await getUnregisteredLeTokens(poolConfig, hre);
-  const leTokenConfigs = unregisteredLeTokens.map((p: PoolConfig) => p.letokens).flat();
+  const leTokenConfigs = unregisteredLeTokens.map((p: PoolConfig) => p.leTokens).flat();
 
   const amounts = leTokenConfigs.map((token: LeTokenConfig) => ({
     symbol: token.asset,

@@ -4,10 +4,10 @@ describe("deploy accessControlManager", () => {
     before(async function () {
         this.deploy = deployments.deploy;
         this.deployer = (await getNamedAccounts()).deployer;
-        this.networkName = network.name === "hardhat" ? "bobamainnet" : network.name;
+        this.networkName = network.name == "hardhat" || network.name == "bobamainnet_test" ? "bobamainnet" : network.name;
     });
 
-    if (network.name === "hardhat")
+    if (network.name == "hardhat" || network.name == "bobamainnet_test")
         it("AccessControlManager deployment", async function () {
             await this.deploy("AccessControlManager", {
                 from: this.deployer,

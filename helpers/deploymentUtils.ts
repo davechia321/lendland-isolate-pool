@@ -75,7 +75,7 @@ export const getUnregisteredLeTokens = async (poolConfig: PoolConfig[], hre: Har
   return Promise.all(
     poolConfig.map(async (pool: PoolConfig) => {
       const isRegistered = await Promise.all(
-        pool.letokens.map(async (leTokenConfig: LeTokenConfig) => {
+        pool.leTokens.map(async (leTokenConfig: LeTokenConfig) => {
           const leToken = await deployments.getOrNull(`LeToken_${leTokenConfig.name}`);
           if (!leToken) {
             // If the LeToken deployment doesn't exist, it's not registered
@@ -84,7 +84,7 @@ export const getUnregisteredLeTokens = async (poolConfig: PoolConfig[], hre: Har
           return registeredLeTokens.includes(leToken.address);
         }),
       );
-      return { ...pool, letokens: pool.letokens.filter((_, idx: number) => !isRegistered[idx]) };
+      return { ...pool, leTokens: pool.leTokens.filter((_, idx: number) => !isRegistered[idx]) };
     }),
   )
 }

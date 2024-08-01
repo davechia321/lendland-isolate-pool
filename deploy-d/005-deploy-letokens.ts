@@ -45,7 +45,7 @@ const func: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
     const comptrollerProxy = await ethers.getContract(`Comptroller_${pool.id}`);
 
     // Deploy Markets
-    for (const letoken of pool.letokens) {
+    for (const letoken of pool.leTokens) {
       const { name, asset, symbol, rateModel, baseRatePerYear, multiplierPerYear, jumpMultiplierPerYear, kink_, reserveFactor } = letoken;
 
       const token = getTokenConfig(asset, tokensConfig);
@@ -58,7 +58,7 @@ const func: DeployFunction = async function (hre: HardhatRuntimeEnvironment) {
       }
 
       let rateModelAddress: string;
-      if (rateModel === InterestRateModels.JumpRate.toString()) {
+      if (rateModel === InterestRateModels.KinkedRate.toString()) {
         const [b, m, j, k] = [baseRatePerYear, multiplierPerYear, jumpMultiplierPerYear, kink_].map(mantissaToBps);
         const rateModelName = `KinkedRateModelV2_base${b}bps_slope${m}bps_jump${j}bps_kink${k}bps`;
         console.log(`Deploying interest rate model ${rateModelName}`);

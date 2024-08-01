@@ -44,7 +44,7 @@ describe("Deploy Protocol share Reserve", () => {
 
         const unregisteredPools = await getUnregisteredPools(poolConfig, hre);
         for (const pool of unregisteredPools) {
-            for (const letoken of pool.letokens) {
+            for (const letoken of pool.leTokens) {
                 const leTokenContractAddress = (await ethers.getContract(`LeToken_${letoken.symbol}`)).address;
                 const leTokenContract = await ethers.getContractAt("LeToken", leTokenContractAddress)
                 var tx = await leTokenContract.setProtocolShareReserve(
