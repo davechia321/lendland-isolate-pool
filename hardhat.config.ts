@@ -27,6 +27,7 @@ const config: HardhatUserConfig = {
             enabled: true,
             runs: 200,
           },
+          evmVersion: "istanbul"
         },
       },
       {
@@ -35,6 +36,7 @@ const config: HardhatUserConfig = {
             enabled: true,
             runs: 200,
           },
+          evmVersion: "istanbul"
         },
       },
       {
@@ -43,6 +45,7 @@ const config: HardhatUserConfig = {
             enabled: true,
             runs: 200,
           },
+          evmVersion: "istanbul"
         },
       },
       {
@@ -51,6 +54,7 @@ const config: HardhatUserConfig = {
             enabled: true,
             runs: 200,
           },
+          evmVersion: "istanbul"
         },
       },
       {
@@ -59,6 +63,7 @@ const config: HardhatUserConfig = {
             enabled: true,
             runs: 200,
           },
+          evmVersion: "istanbul"
         },
       },
       {
@@ -67,6 +72,7 @@ const config: HardhatUserConfig = {
             enabled: true,
             runs: 200,
           },
+          evmVersion: "istanbul"
         },
       },
     ]
@@ -102,13 +108,24 @@ const config: HardhatUserConfig = {
       live: true,
       accounts: process.env.DEPLOYER_PRIVATE_KEY ? [`0x${process.env.DEPLOYER_PRIVATE_KEY}`] : [],
     },
+    // bobamainnet_test: {
+    //   url: "https://virtual.boba-ethereum.rpc.tenderly.co/9eba8453-8c9a-42d1-a859-0ee2e30ed7a1", // "http://127.0.0.1:8545/", //
+    //   chainId: 288,
+    //   saveDeployments: false,
+    //   live: true,
+    //   accounts: process.env.DEPLOYER_PRIVATE_KEY ? [`0x${process.env.DEPLOYER_PRIVATE_KEY}`] : [],
+    // },
     bobamainnet_test: {
-      url: "https://virtual.boba-ethereum.rpc.tenderly.co/9eba8453-8c9a-42d1-a859-0ee2e30ed7a1", // "http://127.0.0.1:8545/"
-      chainId: 288,
+      url: "https://virtual.arbitrum.rpc.tenderly.co/77e18baa-6636-452c-aceb-b32cd6d3cff2", // "http://127.0.0.1:8545/", //
       saveDeployments: false,
       live: true,
       accounts: process.env.DEPLOYER_PRIVATE_KEY ? [`0x${process.env.DEPLOYER_PRIVATE_KEY}`] : [],
     },
+    // bobamainnet_test: {
+    //   url: "http://127.0.0.1:8545/", //
+    //   saveDeployments: false,
+    //   live: true
+    // },
   },
   // Hardhat deploy
   namedAccounts: {
